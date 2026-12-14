@@ -29,6 +29,33 @@
       .replace(/'/g, '&#39;');
   }
 
+  function renderMaharashtraCityOptions(selectedCity = '', placeholderLabel = 'Select city (Maharashtra)') {
+    const groups = Array.isArray(Store.MAHARASHTRA_CITIES) ? Store.MAHARASHTRA_CITIES : [];
+    const target = String(selectedCity || '').trim();
+    const allKnown = groups.flatMap(g => g.cities);
+    const matchedKnown = allKnown.find(c => c.toLowerCase() === target.toLowerCase()) || '';
+    const effectiveSelected = matchedKnown || target;
+    let html = placeholderLabel
+      ? `<option value="" ${!effectiveSelected ? 'selected' : ''}>${escapeHtml(placeholderLabel)}</option>`
+      : '';
+    if (effectiveSelected && !matchedKnown) {
+      html += `<option value="${escapeHtml(effectiveSelected)}" selected>${escapeHtml(effectiveSelected)}</option>`;
+    }
+    html += groups.map(group => `
+      <optgroup label="${escapeHtml(group.tier)}">
+        ${group.cities.map(city => `
+          <option value="${escapeHtml(city)}" ${effectiveSelected === city ? 'selected' : ''}>${escapeHtml(city)}</option>
+        `).join('')}
+      </optgroup>
+    `).join('');
+    return html;
+  }
+
+  function hydrateCitySelect(selectEl, selectedCity = '', placeholderLabel = 'Select city (Maharashtra)') {
+    if (!selectEl) return;
+    selectEl.innerHTML = renderMaharashtraCityOptions(selectedCity, placeholderLabel);
+  }
+
   function getCurrentUser() {
     if (!state.currentUserId) return null;
     return state.users.find(u => u.id === state.currentUserId) || null;
@@ -70,25 +97,75 @@
   }
 
   // =========================================================
-  // 1. AUTHENTICATION (Unified Login without Role Dropdown)
+  // 1. UNIFIED MOBILE-FIRST AUTH (Mobile -> Proceed -> PIN or OTP Sign-Up)
   // =========================================================
-  window.switchAuthTab = function (tab) {
-    const loginForm = document.getElementById('login-form');
-    const regForm = document.getElementById('register-form');
-    const btnLogin = document.getElementById('tab-btn-login');
-    const btnReg = document.getElementById('tab-btn-register');
+  let authActivePhone = '';
+  let regPhoneVerification = { phone: '', token: '' };
+  let otpCooldownInterval = null;
 
-    if (tab === 'login') {
-      loginForm.classList.remove('hidden');
-      regForm.classList.add('hidden');
-      btnLogin.className = 'py-2.5 rounded-xl text-sm font-bold transition bg-brand-blue text-white shadow-md';
-      btnReg.className = 'py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:text-brand-blue';
+  function showAuthError(message) {
+    const errEl = document.getElementById('auth-error');
+    if (!errEl) return;
+    if (message) {
+      errEl.textContent = message;
+      errEl.classList.remove('hidden');
     } else {
-      loginForm.classList.add('hidden');
-      regForm.classList.remove('hidden');
-      btnReg.className = 'py-2.5 rounded-xl text-sm font-bold transition bg-brand-blue text-white shadow-md';
-      btnLogin.className = 'py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:text-brand-blue';
+      errEl.textContent = '';
+      errEl.classList.add('hidden');
     }
+  }
+
+  function setAuthMode(mode, phone = '') {
+    const phoneStep = document.getElementById('auth-step-phone');
+    const loginForm = document.getElementById('login-form');
+    const otpStep = document.getElementById('auth-step-otp');
+    const signupForm = document.getElementById('reg-step-2-form');
+
+    if (phoneStep) phoneStep.classList.toggle('hidden', mode !== 'phone');
+    if (loginForm) loginForm.classList.toggle('hidden', mode !== 'pin');
+    if (otpStep) otpStep.classList.toggle('hidden', mode !== 'otp');
+    if (signupForm) signupForm.classList.toggle('hidden', mode !== 'signup');
+    showAuthError('');
+
+    if (phone) {
+      authActivePhone = normalizePhone(phone);
+      const authPhoneInput = document.getElementById('auth-phone');
+      if (authPhoneInput) authPhoneInput.value = authActivePhone;
+    }
+
+    if (mode === 'phone') {
+      setTimeout(() => document.getElementById('auth-phone')?.focus(), 40);
+    } else if (mode === 'pin') {
+      const disp = document.getElementById('login-phone-display');
+      if (disp) disp.textContent = authActivePhone;
+      const ident = document.getElementById('login-identifier');
+      if (ident) ident.value = authActivePhone;
+      if (loginForm) hydratePinOtpFields(loginForm);
+      setPinOtpValue('login-password', '');
+      setTimeout(() => focusIncompletePinOtp('login-password'), 40);
+    } else if (mode === 'otp') {
+      const disp = document.getElementById('otp-phone-display');
+      if (disp) disp.textContent = authActivePhone;
+      setTimeout(() => document.getElementById('reg-send-otp-btn')?.focus(), 40);
+    } else if (mode === 'signup') {
+      const disp = document.getElementById('reg-verified-phone-display');
+      if (disp) disp.textContent = regPhoneVerification.phone || authActivePhone;
+      if (typeof detectAndroidDeviceAccount === 'function') detectAndroidDeviceAccount();
+      if (signupForm) hydratePinOtpFields(signupForm);
+      setTimeout(() => document.getElementById('reg-name')?.focus(), 50);
+    }
+  }
+
+  window.switchAuthTab = function (tab) {
+    if (tab === 'register') {
+      if (regPhoneVerification.token && regPhoneVerification.phone) {
+        setAuthMode('signup', regPhoneVerification.phone);
+      } else {
+        setAuthMode('phone');
+      }
+      return;
+    }
+    setAuthMode(authActivePhone ? 'pin' : 'phone', authActivePhone);
   };
 
   window.toggleRegExtraFields = function () {
@@ -101,96 +178,466 @@
     helperFields.classList.toggle('hidden', role !== 'helper');
   };
 
-  window.fillDemoLogin = function (phoneOrEmail) {
-    switchAuthTab('login');
-    document.getElementById('login-identifier').value = phoneOrEmail;
-    document.getElementById('login-password').value = 'password123';
-    document.getElementById('login-error').classList.add('hidden');
+  const MAX_PIN_ATTEMPTS = 5;
+  const PIN_LOCKOUT_MS = 15 * 60 * 1000;
+
+  function hydratePinOtpFields(root = document) {
+    const containers = root.querySelectorAll('[data-otp-pin]');
+    containers.forEach(container => {
+      if (container.dataset.otpReady === '1') return;
+      container.dataset.otpReady = '1';
+
+      const targetId = container.getAttribute('data-otp-pin');
+      const compact = container.getAttribute('data-otp-size') === 'compact';
+      const initialVal = (container.getAttribute('data-otp-default') || '').replace(/\D/g, '').slice(0, 6);
+
+      const hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.id = targetId;
+      hidden.value = initialVal;
+
+      const row = document.createElement('div');
+      row.className = compact ? 'flex items-center gap-1.5 flex-wrap' : 'flex items-center gap-1.5 sm:gap-2 flex-wrap';
+
+      const boxes = [];
+      let masked = true;
+
+      const syncHidden = () => {
+        const val = boxes.map(b => b.value).join('');
+        hidden.value = val;
+        boxes.forEach(b => {
+          if (b.value) {
+            b.classList.add('border-brand-blue', 'bg-blue-50/70');
+          } else {
+            b.classList.remove('border-brand-blue', 'bg-blue-50/70');
+          }
+        });
+      };
+
+      const applyDigits = (digits, startIdx = 0) => {
+        const clean = String(digits || '').replace(/\D/g, '');
+        if (!clean && startIdx === 0) {
+          boxes.forEach(b => { b.value = ''; });
+          syncHidden();
+          return;
+        }
+        for (let i = 0; i < clean.length && startIdx + i < 6; i++) {
+          boxes[startIdx + i].value = clean[i];
+        }
+        syncHidden();
+      };
+
+      for (let i = 0; i < 6; i++) {
+        const box = document.createElement('input');
+        box.type = 'password';
+        box.inputMode = 'numeric';
+        box.maxLength = 1;
+        box.autocomplete = 'one-time-code';
+        box.setAttribute('aria-label', `PIN digit ${i + 1} of 6`);
+        box.value = initialVal[i] || '';
+        box.className = compact
+          ? 'w-9 h-10 rounded-xl bg-slate-50 border-2 border-blue-200 focus:border-brand-blue focus:bg-white text-center font-mono text-sm font-bold text-brand-blueDeep outline-none transition'
+          : 'w-10 h-11 sm:w-11 sm:h-12 rounded-xl bg-slate-50 border-2 border-blue-200 focus:border-brand-blue focus:bg-white text-center font-mono text-lg font-bold text-brand-blueDeep outline-none transition';
+
+        box.addEventListener('focus', () => box.select());
+
+        box.addEventListener('input', () => {
+          const digits = box.value.replace(/\D/g, '');
+          if (digits.length > 1) {
+            applyDigits(digits, i);
+            const nextIdx = Math.min(5, i + digits.length - 1);
+            boxes[nextIdx].focus();
+            return;
+          }
+          box.value = digits;
+          syncHidden();
+          if (digits && i < 5) {
+            boxes[i + 1].focus();
+          }
+        });
+
+        box.addEventListener('keydown', ev => {
+          if (ev.key === 'Backspace') {
+            if (box.value) {
+              box.value = '';
+              syncHidden();
+            } else if (i > 0) {
+              boxes[i - 1].value = '';
+              syncHidden();
+              boxes[i - 1].focus();
+            }
+            ev.preventDefault();
+          } else if (ev.key === 'ArrowLeft' && i > 0) {
+            boxes[i - 1].focus();
+            ev.preventDefault();
+          } else if (ev.key === 'ArrowRight' && i < 5) {
+            boxes[i + 1].focus();
+            ev.preventDefault();
+          }
+        });
+
+        box.addEventListener('paste', ev => {
+          const text = (ev.clipboardData || window.clipboardData).getData('text') || '';
+          const digits = text.replace(/\D/g, '').slice(0, 6);
+          if (!digits) return;
+          ev.preventDefault();
+          const start = digits.length === 6 ? 0 : i;
+          applyDigits(digits, start);
+          const focusIdx = Math.min(5, start + digits.length - 1);
+          boxes[focusIdx].focus();
+        });
+
+        boxes.push(box);
+        row.appendChild(box);
+      }
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.title = 'Show / Hide PIN';
+      toggleBtn.setAttribute('aria-label', 'Show or hide 6-digit PIN');
+      toggleBtn.className = compact
+        ? 'w-9 h-10 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep hover:bg-blue-100 flex items-center justify-center text-xs transition shrink-0'
+        : 'w-10 h-11 sm:w-11 sm:h-12 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep hover:bg-blue-100 flex items-center justify-center text-sm transition shrink-0';
+      toggleBtn.innerHTML = '<i class="fa-regular fa-eye"></i>';
+      toggleBtn.addEventListener('click', () => {
+        masked = !masked;
+        boxes.forEach(b => { b.type = masked ? 'password' : 'text'; });
+        toggleBtn.innerHTML = masked ? '<i class="fa-regular fa-eye"></i>' : '<i class="fa-regular fa-eye-slash"></i>';
+      });
+      row.appendChild(toggleBtn);
+
+      container._setPinValue = val => {
+        const clean = String(val || '').replace(/\D/g, '').slice(0, 6);
+        boxes.forEach((b, idx) => { b.value = clean[idx] || ''; });
+        syncHidden();
+      };
+      container._focusFirstEmpty = () => {
+        const empty = boxes.find(b => !b.value) || boxes[0];
+        if (empty) empty.focus();
+      };
+
+      syncHidden();
+      container.innerHTML = '';
+      container.appendChild(hidden);
+      container.appendChild(row);
+    });
+  }
+
+  function setPinOtpValue(targetId, pin) {
+    const container = document.querySelector(`[data-otp-pin="${targetId}"]`);
+    if (container && typeof container._setPinValue === 'function') {
+      container._setPinValue(pin);
+      return;
+    }
+    const el = document.getElementById(targetId);
+    if (el) el.value = String(pin || '').replace(/\D/g, '').slice(0, 6);
+  }
+
+  function focusIncompletePinOtp(targetId) {
+    const container = document.querySelector(`[data-otp-pin="${targetId}"]`);
+    if (container && typeof container._focusFirstEmpty === 'function') {
+      container._focusFirstEmpty();
+    }
+  }
+
+  window.fillDemoLogin = function (phoneOrEmail, pin = '123456') {
+    const cleanPhone = normalizePhone(phoneOrEmail);
+    setAuthMode('pin', cleanPhone);
+    setPinOtpValue('login-password', pin);
+    showAuthError('');
   };
 
-  window.handleLogin = function (e) {
-    e.preventDefault();
-    const identifier = (document.getElementById('login-identifier').value || '').trim().toLowerCase();
-    const password = document.getElementById('login-password').value || '';
-    const errEl = document.getElementById('login-error');
+  function normalizePhone(val) {
+    const digits = String(val || '').replace(/\D/g, '');
+    if (digits.length > 10 && digits.startsWith('91')) return digits.slice(-10);
+    if (digits.length === 11 && digits.startsWith('0')) return digits.slice(1);
+    return digits;
+  }
 
-    const user = state.users.find(
-      u => (u.phone.toLowerCase() === identifier || u.email.toLowerCase() === identifier) && u.password === password
-    );
+  function resetRegOtpState(keepPanel = false) {
+    regPhoneVerification = { phone: '', token: '' };
+    if (!keepPanel) {
+      document.getElementById('reg-otp-panel')?.classList.add('hidden');
+      setPinOtpValue('reg-mobile-otp', '');
+    }
+    const sendBtn = document.getElementById('reg-send-otp-btn');
+    if (sendBtn && !otpCooldownInterval) {
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Generate OTP</span>';
+      sendBtn.className = 'w-full py-3 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2';
+    }
+  }
 
-    if (!user) {
-      errEl.textContent = 'Invalid mobile/email or password. Try one of the Quick Demo buttons on the left.';
-      errEl.classList.remove('hidden');
+  window.resetAuthToPhone = function () {
+    if (otpCooldownInterval) {
+      clearInterval(otpCooldownInterval);
+      otpCooldownInterval = null;
+    }
+    resetRegOtpState(false);
+    setPinOtpValue('login-password', '');
+    setPinOtpValue('reg-password', '');
+    setAuthMode('phone');
+  };
+
+  window.handleAuthPhoneInput = function (inputEl) {
+    const clean = String(inputEl.value || '').replace(/[^0-9]/g, '').slice(0, 10);
+    inputEl.value = clean;
+    if (authActivePhone && authActivePhone !== clean) {
+      if (otpCooldownInterval) {
+        clearInterval(otpCooldownInterval);
+        otpCooldownInterval = null;
+      }
+      resetRegOtpState(false);
+    }
+    showAuthError('');
+  };
+
+  window.handlePhoneProceed = async function (e) {
+    if (e && typeof e.preventDefault === 'function') e.preventDefault();
+    const phoneInput = document.getElementById('auth-phone');
+    const phone = normalizePhone(phoneInput?.value || '');
+    if (phoneInput) phoneInput.value = phone;
+    const proceedBtn = document.getElementById('auth-proceed-btn');
+
+    if (!/^\d{10}$/.test(phone)) {
+      showAuthError('Please enter a valid 10-digit mobile number.');
+      phoneInput?.focus();
       return;
     }
 
-    errEl.classList.add('hidden');
-    state.currentUserId = user.id;
-    Store.saveState(state);
-    activeTab = getDefaultTabForRole(user.role);
-    showToast(`Signed in as ${user.name} (${user.role.toUpperCase()})`, 'success');
+    showAuthError('');
+    if (proceedBtn) {
+      proceedBtn.disabled = true;
+      proceedBtn.innerHTML = '<span>Checking...</span>';
+    }
+    const res = await Store.checkPhoneStatus(phone);
+    if (proceedBtn) {
+      proceedBtn.disabled = false;
+      proceedBtn.innerHTML = '<span>Proceed</span><i class="fa-solid fa-arrow-right text-emerald-100"></i>';
+    }
+
+    if (!res || !res.ok) {
+      showAuthError((res && res.error) || 'Could not verify mobile number status. Please try again.');
+      return;
+    }
+
+    authActivePhone = res.phone || phone;
+    resetRegOtpState(false);
+    if (res.exists) {
+      setAuthMode('pin', authActivePhone);
+    } else {
+      setAuthMode('otp', authActivePhone);
+    }
+  };
+
+  window.handleSendMobileOtp = async function () {
+    const phone = normalizePhone(authActivePhone || document.getElementById('auth-phone')?.value || '');
+    const sendBtn = document.getElementById('reg-send-otp-btn');
+    const hintEl = document.getElementById('reg-otp-hint');
+    const panelEl = document.getElementById('reg-otp-panel');
+
+    if (!/^\d{10}$/.test(phone)) {
+      setAuthMode('phone');
+      showAuthError('Enter a valid 10-digit mobile number before generating OTP.');
+      return;
+    }
+
+    showAuthError('');
+    if (sendBtn) {
+      sendBtn.disabled = true;
+      sendBtn.innerHTML = '<span>Generating OTP...</span>';
+    }
+
+    const res = await Store.requestMobileOtp(phone);
+    if (!res || !res.ok) {
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Generate OTP</span>';
+      }
+      showAuthError((res && res.error) || 'Could not generate OTP.');
+      return;
+    }
+
+    regPhoneVerification = { phone, token: '' };
+    if (panelEl) {
+      panelEl.classList.remove('hidden');
+      hydratePinOtpFields(panelEl);
+      setPinOtpValue('reg-mobile-otp', '');
+      focusIncompletePinOtp('reg-mobile-otp');
+    }
+    if (hintEl) {
+      if (res.test_otp) {
+        hintEl.textContent = `Test OTP: ${res.test_otp}`;
+        hintEl.className = 'text-xs font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300';
+      } else {
+        hintEl.textContent = `OTP sent to +91 ${phone}`;
+        hintEl.className = 'text-[11px] font-semibold text-brand-blue';
+      }
+    }
+    showToast(
+      res.test_otp
+        ? `Verification OTP for ${phone}: ${res.test_otp} (Test Mode)`
+        : `6-digit OTP sent to +91 ${phone}`,
+      'info'
+    );
+
+    if (otpCooldownInterval) clearInterval(otpCooldownInterval);
+    let secs = 30;
+    if (sendBtn) sendBtn.textContent = `Resend OTP (${secs}s)`;
+    otpCooldownInterval = setInterval(() => {
+      secs -= 1;
+      if (!sendBtn) return;
+      if (secs <= 0) {
+        clearInterval(otpCooldownInterval);
+        otpCooldownInterval = null;
+        if (!regPhoneVerification.token) {
+          sendBtn.disabled = false;
+          sendBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i><span>Resend OTP</span>';
+        }
+      } else if (!regPhoneVerification.token) {
+        sendBtn.textContent = `Resend OTP (${secs}s)`;
+      }
+    }, 1000);
+  };
+
+  window.handleVerifyMobileOtp = async function () {
+    const phone = normalizePhone(authActivePhone || document.getElementById('auth-phone')?.value || '');
+    const otp = (document.getElementById('reg-mobile-otp')?.value || '').trim();
+    const verifyBtn = document.getElementById('reg-verify-otp-btn');
+
+    if (!/^\d{6}$/.test(otp)) {
+      showAuthError('Please enter all 6 digits of your mobile verification OTP.');
+      focusIncompletePinOtp('reg-mobile-otp');
+      return;
+    }
+
+    if (verifyBtn) {
+      verifyBtn.disabled = true;
+      verifyBtn.textContent = 'Verifying...';
+    }
+    const res = await Store.verifyMobileOtp(phone, otp);
+    if (verifyBtn) {
+      verifyBtn.disabled = false;
+      verifyBtn.innerHTML = '<span>Verify &amp; Proceed to Sign Up</span><i class="fa-solid fa-arrow-right"></i>';
+    }
+    if (!res || !res.ok) {
+      showAuthError((res && res.error) || 'Invalid OTP. Please try again.');
+      setPinOtpValue('reg-mobile-otp', '');
+      focusIncompletePinOtp('reg-mobile-otp');
+      return;
+    }
+
+    showAuthError('');
+    if (otpCooldownInterval) {
+      clearInterval(otpCooldownInterval);
+      otpCooldownInterval = null;
+    }
+    regPhoneVerification = { phone, token: res.verification_token };
+    setAuthMode('signup', phone);
+    showToast('Mobile number verified! Complete your sign-up details.', 'success');
+  };
+
+  window.handleLogin = async function (e) {
+    e.preventDefault();
+    const identifier = normalizePhone(authActivePhone || document.getElementById('login-identifier')?.value || document.getElementById('auth-phone')?.value || '');
+    const pin = (document.getElementById('login-password')?.value || '').trim();
+
+    if (!/^\d{10}$/.test(identifier)) {
+      setAuthMode('phone');
+      showAuthError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    if (!/^\d{6}$/.test(pin)) {
+      showAuthError('Please enter all 6 digits of your numeric PIN.');
+      focusIncompletePinOtp('login-password');
+      return;
+    }
+
+    const res = await Store.authLogin(identifier, pin);
+    if (!res || !res.ok) {
+      showAuthError((res && res.error) || 'Sign in failed.');
+      setPinOtpValue('login-password', '');
+      focusIncompletePinOtp('login-password');
+      return;
+    }
+
+    state = res.state || Store.loadState();
+    setPinOtpValue('login-password', '');
+    showAuthError('');
+    activeTab = getDefaultTabForRole(res.user.role);
+    showToast(`Signed in as ${res.user.name}`, 'success');
     renderApp();
   };
 
-  window.handleRegister = function (e) {
+  window.handleRegister = async function (e) {
     e.preventDefault();
-    const roleEl = document.querySelector('input[name="reg-role"]:checked');
-    const role = roleEl ? roleEl.value : 'passenger';
+    // Public registration strictly creates a Passenger account only; SuperAdmin assigns other roles manually.
+    const role = 'passenger';
     const name = document.getElementById('reg-name').value.trim();
-    const phone = document.getElementById('reg-phone').value.trim();
+    const phone = normalizePhone(regPhoneVerification.phone || authActivePhone || document.getElementById('auth-phone')?.value || '');
     const email = document.getElementById('reg-email').value.trim().toLowerCase();
     const city = document.getElementById('reg-city').value.trim();
-    const password = document.getElementById('reg-password').value;
-    const errEl = document.getElementById('reg-error');
+    const pin = (document.getElementById('reg-password').value || '').trim();
 
-    const exists = state.users.some(u => u.phone === phone || u.email.toLowerCase() === email);
-    if (exists) {
-      errEl.textContent = 'An account with this mobile number or email already exists. Please sign in instead.';
-      errEl.classList.remove('hidden');
+    if (!/^\d{10}$/.test(phone)) {
+      setAuthMode('phone');
+      showAuthError('Mobile number must be exactly 10 digits.');
       return;
     }
 
-    const newUser = {
-      id: Store.generateId('usr'),
-      role,
+    if (!regPhoneVerification.token || regPhoneVerification.phone !== phone) {
+      setAuthMode('otp', phone);
+      showAuthError('Please verify your 10-digit mobile number with OTP first.');
+      return;
+    }
+
+    if (!/^\d{6}$/.test(pin)) {
+      showAuthError('Please enter all 6 digits of your numeric PIN.');
+      focusIncompletePinOtp('reg-password');
+      return;
+    }
+
+    const res = await Store.authRegister({
       name,
       phone,
       email,
-      password,
       city,
-      createdAt: Store.getOffsetDate(0)
-    };
-
-    if (role === 'vendor') {
-      newUser.vehicleName = document.getElementById('reg-vehicle-name').value.trim() || 'AC Cab';
-      newUser.vehicleNumber = document.getElementById('reg-vehicle-num').value.trim() || 'MH 17 XX 0000';
-      newUser.availableDates = [Store.getOffsetDate(0), Store.getOffsetDate(1), Store.getOffsetDate(2)];
-      newUser.seatRateToAdmin = 120;
-    } else if (role === 'helper') {
-      newUser.assignedHub = document.getElementById('reg-helper-hub').value.trim() || `${city} Hub`;
+      pin,
+      verificationToken: regPhoneVerification.token
+    });
+    if (!res || !res.ok) {
+      showAuthError((res && res.error) || 'Could not create account.');
+      return;
     }
 
-    state.users.push(newUser);
-    state.currentUserId = newUser.id;
-    Store.saveState(state);
-    errEl.classList.add('hidden');
+    state = res.state || Store.loadState();
+    resetAuthToPhone();
+    showAuthError('');
     activeTab = getDefaultTabForRole(role);
-    showToast(`Welcome to DailyCab, ${name}!`, 'success');
+    showToast(`Account created for ${name}!`, 'success');
     renderApp();
   };
 
   window.handleLogout = function () {
     state.currentUserId = null;
     Store.saveState(state);
+    resetAuthToPhone();
+    notifiedInitUserId = null;
+    seenNotificationIds.clear();
+    latestNotificationData = { unreadCount: 0, notifications: [], devices: [] };
+    updateNotificationBadge(0);
     document.body.classList.remove('mobile-preview-mode');
     showToast('Signed out cleanly.', 'info');
     renderApp();
   };
 
   window.handleResetDemo = function () {
+    if (!window.confirm('Clear all rides, bookings, parcels, and extra users to start fresh (Super Admin only)?')) return;
     state = Store.resetDemoState();
     activeTab = '';
-    showToast('Demo data reset to fresh default state.', 'info');
+    closeModal();
+    showToast('Database cleared to fresh state (Super Admin only).', 'info');
     renderApp();
   };
 
@@ -201,21 +648,25 @@
   };
 
   function getDefaultTabForRole(role) {
-    if (role === 'admin') return 'overview';
+    if (role === 'admin' || role === 'superadmin') return 'overview';
     if (role === 'vendor') return 'shared';
     if (role === 'helper') return 'manifest';
     return 'search';
   }
 
   function getNavItemsForRole(role) {
-    if (role === 'admin') {
-      return [
+    if (role === 'admin' || role === 'superadmin') {
+      const items = [
         { id: 'overview', label: 'Analytics', icon: 'fa-chart-pie' },
         { id: 'rides', label: 'Post & Rides', icon: 'fa-route' },
         { id: 'requests', label: 'Bookings', icon: 'fa-inbox' },
         { id: 'rules', label: 'Rules & Rates', icon: 'fa-sliders' },
         { id: 'settings', label: 'Settings', icon: 'fa-gear' }
       ];
+      if (role === 'superadmin') {
+        items.splice(3, 0, { id: 'users', label: 'Users & Roles', icon: 'fa-users-gear' });
+      }
+      return items;
     }
     if (role === 'vendor') {
       return [
@@ -268,18 +719,16 @@
       activeTab = getDefaultTabForRole(user.role);
     }
 
-    const roleStyles = {
-      admin: { label: 'Admin', cls: 'bg-brand-green text-brand-blueDeep' },
-      passenger: { label: 'Passenger', cls: 'bg-white text-brand-blueDeep' },
-      vendor: { label: 'Vendor', cls: 'bg-emerald-300 text-brand-blueDeep' },
-      helper: { label: 'Helper', cls: 'bg-blue-100 text-brand-blueDeep' }
-    };
-    const rStyle = roleStyles[user.role] || roleStyles.passenger;
     const badgeEl = document.getElementById('header-role-badge');
-    badgeEl.textContent = rStyle.label;
-    badgeEl.className = `text-[10px] font-black uppercase px-2 py-0.5 rounded-full shrink-0 ${rStyle.cls}`;
+    if (badgeEl) {
+      badgeEl.classList.add('hidden');
+      badgeEl.textContent = '';
+    }
 
-    document.getElementById('header-user-greeting').textContent = `${user.name} • ${user.phone}`;
+    const greetEl = document.getElementById('header-user-greeting');
+    if (greetEl) greetEl.textContent = `${user.name} • ${user.phone}`;
+    detectAndRegisterMobilePushToken(user);
+    syncNotifications(false);
 
     // Sidebar Navigation
     const sidebarNav = document.getElementById('sidebar-nav');
@@ -302,9 +751,10 @@
       `;
     }).join('');
 
-    // Mobile Bottom Navigation
+    // Mobile Bottom Navigation (Settings lives in Top App Bar gear icon, not bottom bar)
     const mobileNav = document.getElementById('mobile-bottom-nav');
-    mobileNav.innerHTML = navItems.map(item => {
+    const bottomNavItems = navItems.filter(item => item.id !== 'settings');
+    mobileNav.innerHTML = bottomNavItems.map(item => {
       const isActive = item.id === activeTab;
       const pendingBadge = getNavBadgeCount(user, item.id);
       return `
@@ -322,18 +772,16 @@
     const main = document.getElementById('main-view');
     if (activeTab === 'settings') {
       main.innerHTML = renderSettingsView(user);
-      return;
-    }
-
-    if (user.role === 'passenger') {
+    } else if (user.role === 'passenger') {
       if (activeTab === 'search') main.innerHTML = renderPassengerSearchView(user, 'seat');
       else if (activeTab === 'parcel') main.innerHTML = renderPassengerSearchView(user, 'parcel');
       else if (activeTab === 'bookings') main.innerHTML = renderPassengerBookingsView(user);
       else if (activeTab === 'analytics') main.innerHTML = renderPassengerAnalyticsView(user);
-    } else if (user.role === 'admin') {
+    } else if (user.role === 'admin' || user.role === 'superadmin') {
       if (activeTab === 'overview') main.innerHTML = renderAdminOverviewView(user);
       else if (activeTab === 'rides') main.innerHTML = renderAdminRidesView(user);
       else if (activeTab === 'requests') main.innerHTML = renderAdminRequestsView(user);
+      else if (activeTab === 'users' && user.role === 'superadmin') main.innerHTML = renderAdminUsersView(user);
       else if (activeTab === 'rules') main.innerHTML = renderAdminRulesView(user);
     } else if (user.role === 'vendor') {
       if (activeTab === 'shared') main.innerHTML = renderVendorSharedView(user);
@@ -341,10 +789,11 @@
     } else if (user.role === 'helper') {
       main.innerHTML = renderHelperManifestView(user);
     }
+    hydratePinOtpFields(main);
   }
 
   function getNavBadgeCount(user, tabId) {
-    if (user.role === 'admin' && tabId === 'requests') {
+    if ((user.role === 'admin' || user.role === 'superadmin') && tabId === 'requests') {
       const pendingSeats = state.seatBookings.filter(b => b.status === 'pending').length;
       const pendingParcels = state.parcelBookings.filter(p => p.status === 'pending').length;
       return pendingSeats + pendingParcels;
@@ -368,13 +817,29 @@
 
   function filterUpcomingRides(requireParcel = false) {
     const today = Store.getOffsetDate(0);
+    const srcQ = (passengerSearchFilter.source || '').trim().toLowerCase();
+    const dstQ = (passengerSearchFilter.destination || '').trim().toLowerCase();
     return state.rides
       .filter(r => r.date >= today)
       .filter(r => !requireParcel || r.parcelEnabled)
       .filter(r => {
         if (passengerSearchFilter.date && r.date !== passengerSearchFilter.date) return false;
-        if (passengerSearchFilter.source && !r.source.toLowerCase().includes(passengerSearchFilter.source.toLowerCase())) return false;
-        if (passengerSearchFilter.destination && !r.destination.toLowerCase().includes(passengerSearchFilter.destination.toLowerCase())) return false;
+        if (srcQ || dstQ) {
+          const via = Array.isArray(r.viaPoints) ? r.viaPoints : [];
+          const stops = [r.source, ...via, r.destination].filter(Boolean);
+          const sIdx = srcQ ? stops.findIndex(s => s.toLowerCase().includes(srcQ)) : 0;
+          if (sIdx < 0 || (srcQ && sIdx >= stops.length - 1)) return false;
+          if (dstQ) {
+            let dIdx = -1;
+            for (let i = sIdx + 1; i < stops.length; i += 1) {
+              if (stops[i].toLowerCase().includes(dstQ)) {
+                dIdx = i;
+                break;
+              }
+            }
+            if (dIdx < 0) return false;
+          }
+        }
         return true;
       })
       .sort((a, b) => (a.date + a.departureTime).localeCompare(b.date + b.departureTime));
@@ -537,6 +1002,16 @@
             <span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-brand-blueDeep font-medium">
               <i class="fa-solid fa-car text-brand-blue mr-1.5"></i>${escapeHtml(ride.vehicleName)}
             </span>
+            ${Array.isArray(ride.viaPoints) && ride.viaPoints.length > 0 ? `
+              <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 font-medium">
+                <i class="fa-solid fa-road text-brand-blue mr-1"></i>Via: ${escapeHtml(ride.viaPoints.join(' → '))}
+              </span>
+            ` : ''}
+            ${ride.pickupPoint || ride.dropPoint ? `
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-medium">
+                <i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i>${escapeHtml(ride.pickupPoint || ride.source)} → ${escapeHtml(ride.dropPoint || ride.destination)}
+              </span>
+            ` : ''}
             <span class="px-2.5 py-1 rounded-lg ${isCapacityFull ? 'bg-emerald-100 border-emerald-300 text-lime-900' : 'bg-blue-50 border-blue-200 text-brand-blue'} border font-semibold">
               ${isCapacityFull
                 ? `<i class="fa-solid fa-bolt mr-1"></i>High Demand (Partner Cab Backup Available)`
@@ -574,18 +1049,58 @@
     `;
   }
 
+  function getRoutePointsForCity(city, preferredPoint = '') {
+    const map = (state.backendConfig && state.backendConfig.routePoints) || {};
+    const target = String(city || '').trim();
+    let list = [];
+    if (target) {
+      if (Array.isArray(map[target])) {
+        list = [...map[target]];
+      } else {
+        const lower = target.toLowerCase();
+        const key = Object.keys(map).find(k => k.toLowerCase() === lower || k.toLowerCase().includes(lower) || lower.includes(k.toLowerCase()));
+        if (key && Array.isArray(map[key])) list = [...map[key]];
+      }
+      if (list.length === 0) {
+        list = [`${target} Main Bus Stand`, `${target} Highway Bypass`, `${target} City Center`];
+      }
+    }
+    if (preferredPoint && !list.includes(preferredPoint)) {
+      list.unshift(preferredPoint);
+    }
+    return list;
+  }
+
+  function getBookingPointsForRide(ride, mode, preferredPoint = '') {
+    const primaryCity = mode === 'pickup' ? ride.source : ride.destination;
+    const pts = [...getRoutePointsForCity(primaryCity)];
+    const via = Array.isArray(ride.viaPoints) ? ride.viaPoints : [];
+    via.forEach(vCity => {
+      getRoutePointsForCity(vCity).forEach(pt => {
+        const label = pt.toLowerCase().includes(vCity.toLowerCase()) ? `${pt} (Via)` : `${vCity} — ${pt} (Via)`;
+        if (!pts.includes(label)) pts.push(label);
+      });
+    });
+    if (preferredPoint && !pts.includes(preferredPoint)) {
+      pts.unshift(preferredPoint);
+    }
+    return pts;
+  }
+
   // --- Seat Booking Modal ---
   window.openSeatBookingModal = function (rideId) {
     const ride = state.rides.find(r => r.id === rideId);
     if (!ride) return;
     const user = getCurrentUser();
+    const defaultPickup = ride.pickupPoint || getRoutePointsForCity(ride.source)[0] || ride.source;
+    const defaultDrop = ride.dropPoint || getRoutePointsForCity(ride.destination)[0] || ride.destination;
     activeModalContext = {
       type: 'seat',
       step: 1,
       rideId,
       seats: 1,
-      pickupPoint: ride.source,
-      dropPoint: ride.destination,
+      pickupPoint: defaultPickup,
+      dropPoint: defaultDrop,
       preferredTime: ride.departureTime,
       passengerPhone: user.phone,
       paymentMethod: 'UPI (Google Pay / PhonePe)'
@@ -633,14 +1148,20 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Pickup Point</label>
-              <input id="bk-pickup" type="text" value="${escapeHtml(ctx.pickupPoint)}" required
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Pickup Point (${escapeHtml(ride.source)}${Array.isArray(ride.viaPoints) && ride.viaPoints.length ? ' / Via' : ''})</label>
+              <select id="bk-pickup" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+                ${getBookingPointsForRide(ride, 'pickup', ctx.pickupPoint).map(pt => `
+                  <option value="${escapeHtml(pt)}" ${ctx.pickupPoint === pt ? 'selected' : ''}>${escapeHtml(pt)}</option>
+                `).join('')}
+              </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Drop Point</label>
-              <input id="bk-drop" type="text" value="${escapeHtml(ctx.dropPoint)}" required
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Drop Point (${escapeHtml(ride.destination)}${Array.isArray(ride.viaPoints) && ride.viaPoints.length ? ' / Via' : ''})</label>
+              <select id="bk-drop" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+                ${getBookingPointsForRide(ride, 'drop', ctx.dropPoint).map(pt => `
+                  <option value="${escapeHtml(pt)}" ${ctx.dropPoint === pt ? 'selected' : ''}>${escapeHtml(pt)}</option>
+                `).join('')}
+              </select>
             </div>
           </div>
 
@@ -697,14 +1218,15 @@
             </ul>
           </div>
 
-          <div class="flex items-center gap-3">
+          <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3">
             <button type="button" onclick="activeModalContext.step = 1; renderSeatBookingModal();"
-              class="px-4 py-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold text-brand-blue">
+              class="w-full sm:w-auto px-5 py-3 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold text-brand-blue text-center">
               Back
             </button>
             <button type="button" onclick="confirmSeatAndOpenGateway()"
-              class="flex-1 py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
-              Confirm Booking &amp; Proceed to Pay <i class="fa-solid fa-lock ml-1 text-brand-greenLight"></i>
+              class="w-full sm:flex-1 px-4 py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2 whitespace-nowrap">
+              <i class="fa-solid fa-lock text-brand-greenLight"></i>
+              <span>Confirm Booking &amp; Pay</span>
             </button>
           </div>
         </div>
@@ -1332,8 +1854,64 @@
   }
 
   // --- Admin Post & Manage Rides View ---
+  let adminDraftViaPoints = [];
+
+  window.updateAdminViaPreview = function () {
+    const src = (document.getElementById('adm-ride-src')?.value || 'Source').trim();
+    const dst = (document.getElementById('adm-ride-dst')?.value || 'Destination').trim();
+    const customRaw = (document.getElementById('adm-ride-via-custom')?.value || '').trim();
+    const customList = customRaw ? customRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const combined = [...adminDraftViaPoints];
+    customList.forEach(c => {
+      if (!combined.some(x => x.toLowerCase() === c.toLowerCase())) combined.push(c);
+    });
+    const prevEl = document.getElementById('adm-via-route-preview');
+    if (prevEl) {
+      prevEl.textContent = [src, ...combined, dst].filter(Boolean).join(' → ');
+    }
+  };
+
+  window.toggleAdminViaPoint = function (city) {
+    const idx = adminDraftViaPoints.indexOf(city);
+    if (idx >= 0) adminDraftViaPoints.splice(idx, 1);
+    else adminDraftViaPoints.push(city);
+
+    document.querySelectorAll('[data-via-chip]').forEach(btn => {
+      const c = btn.getAttribute('data-via-chip');
+      const active = adminDraftViaPoints.includes(c);
+      btn.className = active
+        ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-blue text-white border border-brand-blue shadow-sm transition'
+        : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-50 hover:bg-blue-50 text-slate-700 border border-blue-200 transition';
+    });
+    updateAdminViaPreview();
+  };
+
+  window.refreshAdminRidePoints = function (which = 'both') {
+    if (which === 'both' || which === 'pickup') {
+      const src = document.getElementById('adm-ride-src')?.value || '';
+      const pickupSel = document.getElementById('adm-ride-pickup');
+      if (pickupSel) {
+        const pts = getRoutePointsForCity(src);
+        pickupSel.innerHTML = pts.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      }
+    }
+    if (which === 'both' || which === 'drop') {
+      const dst = document.getElementById('adm-ride-dst')?.value || '';
+      const dropSel = document.getElementById('adm-ride-drop');
+      if (dropSel) {
+        const pts = getRoutePointsForCity(dst);
+        dropSel.innerHTML = pts.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
+      }
+    }
+    updateAdminViaPreview();
+  };
+
   function renderAdminRidesView() {
     const sortedRides = [...state.rides].sort((a, b) => (b.date + b.departureTime).localeCompare(a.date + a.departureTime));
+    const defaultSrc = 'Shrirampur';
+    const defaultDst = 'Pune (Shivajinagar)';
+    const srcPoints = getRoutePointsForCity(defaultSrc);
+    const dstPoints = getRoutePointsForCity(defaultDst);
 
     return `
       <div class="space-y-6">
@@ -1342,7 +1920,7 @@
         <!-- Post Ride Form -->
         <div class="futuristic-card rounded-3xl p-5 sm:p-6">
           <h1 class="font-display font-black text-2xl text-brand-blueDeep mb-1">Post a New Ride</h1>
-          <p class="text-xs text-slate-600 mb-5">Set date, departure time, source &amp; destination, vehicle capacity, name, and seat pricing.</p>
+          <p class="text-xs text-slate-600 mb-5">Set date, time, source &amp; destination, predefined pickup/drop points, capacity, and seat pricing.</p>
 
           <form onsubmit="handleAdminCreateRide(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
             <div>
@@ -1368,14 +1946,16 @@
             </div>
 
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Source (Starting Point)</label>
-              <input id="adm-ride-src" list="dailycab-cities" type="text" required placeholder="e.g. Shrirampur"
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Source (Starting City)</label>
+              <input id="adm-ride-src" list="dailycab-cities" type="text" required value="${escapeHtml(defaultSrc)}" placeholder="e.g. Shrirampur"
+                oninput="refreshAdminRidePoints('pickup')" onchange="refreshAdminRidePoints('pickup')"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
             </div>
             <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Destination (Ending Point)</label>
-              <input id="adm-ride-dst" list="dailycab-cities" type="text" required placeholder="e.g. Pune (Shivajinagar)"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Source Pickup Point (From DB)</label>
+              <select id="adm-ride-pickup" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+                ${srcPoints.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
+              </select>
             </div>
             <div class="grid grid-cols-2 gap-2.5">
               <div>
@@ -1390,13 +1970,54 @@
               </div>
             </div>
 
-            <div class="sm:col-span-2">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Destination (Ending City)</label>
+              <input id="adm-ride-dst" list="dailycab-cities" type="text" required value="${escapeHtml(defaultDst)}" placeholder="e.g. Pune (Shivajinagar)"
+                oninput="refreshAdminRidePoints('drop')" onchange="refreshAdminRidePoints('drop')"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Destination Drop Point (From DB)</label>
+              <select id="adm-ride-drop" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+                ${dstPoints.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Route Notes (Optional)</label>
               <input id="adm-ride-notes" type="text" placeholder="e.g. Via Sangamner & Alephata Highway"
                 class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
             </div>
-            <div class="flex items-end justify-between gap-3">
-              <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pb-2.5 cursor-pointer">
+
+            <!-- Via Points (Intermediate Stops for Alternate Routes) -->
+            <div class="sm:col-span-2 lg:col-span-3 p-3.5 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <label class="block text-xs font-bold text-brand-blueDeep">
+                  <i class="fa-solid fa-road text-brand-blue mr-1"></i>Via Points / Route Stops (Optional)
+                </label>
+                <span id="adm-via-route-preview" class="text-[11px] font-bold text-brand-blue">
+                  ${escapeHtml([defaultSrc, ...adminDraftViaPoints, defaultDst].join(' → '))}
+                </span>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${(state.backendConfig.popularCities || []).map(c => {
+                  const active = adminDraftViaPoints.includes(c);
+                  return `
+                    <button type="button" data-via-chip="${escapeHtml(c)}" onclick="toggleAdminViaPoint('${escapeHtml(c)}')"
+                      class="${active
+                        ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-blue text-white border border-brand-blue shadow-sm transition'
+                        : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-50 hover:bg-blue-50 text-slate-700 border border-blue-200 transition'}">
+                      ${escapeHtml(c)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              <input id="adm-ride-via-custom" type="text" oninput="updateAdminViaPreview()"
+                placeholder="Or add custom via stops (comma-separated, e.g. Loni, Shirur)"
+                class="w-full px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900 placeholder-slate-400">
+            </div>
+
+            <div class="sm:col-span-2 lg:col-span-3 flex items-center justify-between gap-3 pt-1">
+              <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
                 <input id="adm-ride-parcel" type="checkbox" checked class="accent-blue-600 w-4 h-4">
                 Accept Parcels
               </label>
@@ -1422,6 +2043,16 @@
                         ${escapeHtml(Store.formatDateLabel(ride.date))} • ${escapeHtml(Store.formatTime12h(ride.departureTime))}
                       </div>
                       <div class="font-display font-bold text-base text-brand-blueDeep">${escapeHtml(ride.source)} → ${escapeHtml(ride.destination)}</div>
+                      ${Array.isArray(ride.viaPoints) && ride.viaPoints.length > 0 ? `
+                        <div class="text-[11px] font-semibold text-brand-blue mt-0.5">
+                          <i class="fa-solid fa-road mr-1"></i>Via: ${escapeHtml(ride.viaPoints.join(' → '))}
+                        </div>
+                      ` : ''}
+                      ${ride.pickupPoint || ride.dropPoint ? `
+                        <div class="text-[11px] font-semibold text-emerald-800 mt-0.5">
+                          <i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(ride.pickupPoint || ride.source)} → ${escapeHtml(ride.dropPoint || ride.destination)}
+                        </div>
+                      ` : ''}
                       <div class="text-xs text-slate-600">${escapeHtml(ride.vehicleName)} • ${ride.capacity} Seats • ${Store.formatCurrency(ride.pricePerSeat)}/seat</div>
                     </div>
                     <button type="button" onclick="handleAdminDeleteRide('${ride.id}')" title="Delete Ride"
@@ -1453,6 +2084,14 @@
   window.handleAdminCreateRide = function (e) {
     e.preventDefault();
     const user = getCurrentUser();
+    const customVia = (document.getElementById('adm-ride-via-custom')?.value || '')
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean);
+    const viaPoints = [...adminDraftViaPoints];
+    customVia.forEach(c => {
+      if (!viaPoints.some(x => x.toLowerCase() === c.toLowerCase())) viaPoints.push(c);
+    });
     const newRide = {
       id: Store.generateId('ride'),
       adminId: user.id,
@@ -1460,6 +2099,9 @@
       departureTime: document.getElementById('adm-ride-time').value,
       source: document.getElementById('adm-ride-src').value.trim(),
       destination: document.getElementById('adm-ride-dst').value.trim(),
+      pickupPoint: document.getElementById('adm-ride-pickup')?.value || '',
+      dropPoint: document.getElementById('adm-ride-drop')?.value || '',
+      viaPoints,
       vehicleName: document.getElementById('adm-ride-vehicle').value.trim(),
       capacity: Math.max(1, Number(document.getElementById('adm-ride-cap').value || 4)),
       pricePerSeat: Math.max(50, Number(document.getElementById('adm-ride-price').value || 550)),
@@ -1467,6 +2109,7 @@
       notes: document.getElementById('adm-ride-notes').value.trim()
     };
     state.rides.unshift(newRide);
+    adminDraftViaPoints = [];
     showToast(`Ride ${newRide.source} → ${newRide.destination} published!`, 'success');
     saveAndRender();
   };
@@ -1788,6 +2431,17 @@
             `).join('')}
           </div>
 
+          <div class="pt-3 border-t border-blue-100 space-y-2">
+            <h2 class="font-display font-bold text-base text-brand-blueDeep">Predefined Pickup &amp; Drop Points Per City (DB)</h2>
+            <p class="text-[11px] text-slate-600">Format: <code>City Name: Point 1, Point 2, Point 3</code> (1 city per line). Shown as dropdown options when posting or booking rides.</p>
+            <textarea id="cfg-route-points" rows="6"
+              class="w-full p-3.5 rounded-xl bg-slate-50 border border-blue-200 text-xs font-mono text-slate-900 leading-relaxed">${escapeHtml(
+                Object.entries(state.backendConfig.routePoints || {})
+                  .map(([city, pts]) => `${city}: ${(pts || []).join(', ')}`)
+                  .join('\n')
+              )}</textarea>
+          </div>
+
           <button type="button" onclick="saveBackendRules()" class="px-6 py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
             <i class="fa-solid fa-cloud-arrow-up mr-1.5 text-brand-greenLight"></i> Save &amp; Publish Rules to App
           </button>
@@ -1809,8 +2463,479 @@
       w.maxPrice = Math.max(minVal, maxVal);
     });
 
+    const routeLines = (document.getElementById('cfg-route-points')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
+    if (routeLines.length > 0) {
+      const nextPoints = {};
+      const nextCities = [];
+      routeLines.forEach(line => {
+        const colonIdx = line.indexOf(':');
+        if (colonIdx <= 0) return;
+        const city = line.slice(0, colonIdx).trim();
+        const pts = line.slice(colonIdx + 1).split(',').map(p => p.trim()).filter(Boolean);
+        if (city && pts.length > 0) {
+          nextPoints[city] = pts;
+          nextCities.push(city);
+        }
+      });
+      if (Object.keys(nextPoints).length > 0) {
+        state.backendConfig.routePoints = nextPoints;
+        state.backendConfig.popularCities = nextCities;
+      }
+    }
+
     showToast('Live backend rules & parcel rates updated!', 'success');
     saveAndRender();
+  };
+
+  // --- Admin / Super Admin Users & Role Management View ---
+  let adminUsersSubTab = 'assign'; // 'assign' | 'create'
+  let adminUserRoleFilter = 'all';
+  let adminUserPhoneSearch = '';
+
+  function renderAdminUsersListHtml(currentUser) {
+    const isSuperAdmin = currentUser && currentUser.role === 'superadmin';
+    const rolePillColors = {
+      superadmin: 'bg-brand-blueDeep text-white',
+      admin: 'bg-brand-blue text-white',
+      vendor: 'bg-brand-green text-brand-blueDeep',
+      helper: 'bg-blue-100 text-brand-blueDeep',
+      passenger: 'bg-slate-100 text-slate-800'
+    };
+
+    const q = normalizePhone(adminUserPhoneSearch);
+    const filteredUsers = state.users.filter(u => {
+      if (adminUserRoleFilter !== 'all' && u.role !== adminUserRoleFilter) return false;
+      if (q) {
+        const uPhone = normalizePhone(u.phone);
+        if (!uPhone.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (filteredUsers.length === 0) {
+      return `
+        <div class="p-6 rounded-2xl bg-white border border-blue-200 text-center space-y-2.5 text-xs text-slate-600">
+          <div class="font-bold text-brand-blueDeep text-sm">
+            ${q ? `No user found matching mobile number "${escapeHtml(q)}"` : 'No users match the selected filter.'}
+          </div>
+          ${q ? `
+            <button type="button" onclick="switchAdminUsersSubTab('create')"
+              class="px-4 py-2 rounded-xl bg-brand-blue text-white font-bold text-xs">
+              + Create New User with ${escapeHtml(q)}
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        ${filteredUsers.map(u => {
+          const canModify = u.role !== 'superadmin' && (isSuperAdmin || u.role !== 'admin');
+          const isLocked = u.lockedUntil && u.lockedUntil > Date.now();
+          return `
+            <div class="glass-panel-dark rounded-2xl p-4 flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-display font-bold text-base text-brand-blueDeep">${escapeHtml(u.name)}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase ${rolePillColors[u.role] || rolePillColors.passenger}">
+                    ${escapeHtml(u.role)}
+                  </span>
+                  ${isLocked ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-100 text-rose-800 border border-rose-300">LOCKED</span>' : ''}
+                </div>
+                <div class="text-xs text-slate-600 mt-1">${escapeHtml(u.phone)} • ${escapeHtml(u.email)} • ${escapeHtml(u.city || '')}</div>
+                ${u.vehicleName ? `<div class="text-xs text-brand-blue font-semibold mt-0.5">${escapeHtml(u.vehicleName)} (${escapeHtml(u.vehicleNumber || '')})</div>` : ''}
+                ${u.assignedHub ? `<div class="text-xs text-brand-blue font-semibold mt-0.5">Hub: ${escapeHtml(u.assignedHub)}</div>` : ''}
+              </div>
+              ${canModify ? `
+                <div class="flex flex-col gap-1.5 shrink-0">
+                  <button type="button" onclick="openAssignRoleModal('${u.id}')"
+                    class="px-3 py-1.5 rounded-xl btn-cab-green text-xs font-bold">
+                    Assign Role
+                  </button>
+                  <button type="button" onclick="openResetPinModal('${u.id}')"
+                    class="px-3 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-brand-blue text-[11px] font-bold">
+                    ${isLocked ? 'Unlock &amp; Reset PIN' : 'Reset PIN'}
+                  </button>
+                  ${isSuperAdmin ? `
+                    <button type="button" onclick="deleteUserBySuperAdmin('${u.id}')"
+                      class="px-3 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-[11px] font-bold">
+                      Remove
+                    </button>
+                  ` : ''}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  window.switchAdminUsersSubTab = function (tab) {
+    adminUsersSubTab = tab === 'create' ? 'create' : 'assign';
+    renderApp();
+    if (adminUsersSubTab === 'create' && adminUserPhoneSearch) {
+      const pEl = document.getElementById('adm-usr-phone');
+      if (pEl && !pEl.value) pEl.value = normalizePhone(adminUserPhoneSearch).slice(0, 10);
+    }
+  };
+
+  window.handleAdminUserPhoneSearchInput = function (val) {
+    adminUserPhoneSearch = String(val || '').replace(/[^0-9]/g, '').slice(0, 10);
+    const inputEl = document.getElementById('adm-user-phone-search');
+    if (inputEl && inputEl.value !== adminUserPhoneSearch) inputEl.value = adminUserPhoneSearch;
+    const listWrap = document.getElementById('adm-users-results-wrap');
+    const clearBtn = document.getElementById('adm-user-phone-clear');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !adminUserPhoneSearch);
+    if (listWrap) listWrap.innerHTML = renderAdminUsersListHtml(getCurrentUser());
+  };
+
+  function renderAdminUsersView(currentUser) {
+    if (!currentUser || currentUser.role !== 'superadmin') {
+      return renderAdminOverviewView(currentUser);
+    }
+    const isSuperAdmin = currentUser.role === 'superadmin';
+
+    return `
+      <div class="space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h1 class="font-display font-black text-2xl text-brand-blueDeep">Users &amp; Role Management</h1>
+            <p class="text-xs text-slate-600">
+              Search a registered user by mobile number to assign a role, or switch to the Create User tab.
+            </p>
+          </div>
+          <div class="inline-flex p-1 rounded-2xl bg-blue-50 border border-blue-200 self-start">
+            <button type="button" onclick="switchAdminUsersSubTab('assign')"
+              class="px-4 py-2 rounded-xl text-xs font-bold transition ${
+                adminUsersSubTab === 'assign' ? 'bg-brand-blue text-white shadow-sm' : 'text-slate-600 hover:text-brand-blue'
+              }">
+              <i class="fa-solid fa-magnifying-glass mr-1.5"></i>Assign Role
+            </button>
+            <button type="button" onclick="switchAdminUsersSubTab('create')"
+              class="px-4 py-2 rounded-xl text-xs font-bold transition ${
+                adminUsersSubTab === 'create' ? 'bg-brand-blue text-white shadow-sm' : 'text-slate-600 hover:text-brand-blue'
+              }">
+              <i class="fa-solid fa-user-plus mr-1.5"></i>Create User
+            </button>
+          </div>
+        </div>
+
+        ${adminUsersSubTab === 'create' ? `
+          <!-- Create User Tab -->
+          <form onsubmit="handleAdminCreateUser(event)" class="futuristic-card rounded-3xl p-5 sm:p-6 space-y-4">
+            <h2 class="font-display font-bold text-lg text-brand-blueDeep">Create User Manually</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Assign Role</label>
+                <select id="adm-usr-role" onchange="toggleAdminCreateUserFields()"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm font-semibold text-slate-900">
+                  <option value="vendor">Vendor (Fleet Partner)</option>
+                  <option value="helper">Helper (Hub Staff)</option>
+                  <option value="passenger">Passenger</option>
+                  ${isSuperAdmin ? '<option value="admin">Admin (Dispatch Manager)</option>' : ''}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                <input id="adm-usr-name" type="text" required placeholder="e.g. Suresh Travels"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
+                <input id="adm-usr-phone" type="tel" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10"
+                  oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,10)" required placeholder="10-digit mobile"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+                <input id="adm-usr-email" type="email" required placeholder="user@dailycab.co.in"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
+                <select id="adm-usr-city" required
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+                  ${renderMaharashtraCityOptions('Shrirampur')}
+                </select>
+              </div>
+              <div class="sm:col-span-2 lg:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Initial 6-Digit PIN</label>
+                <div data-otp-pin="adm-usr-pass" data-otp-size="compact"></div>
+              </div>
+            </div>
+
+            <div id="adm-usr-vendor-fields" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input id="adm-usr-vname" type="text" placeholder="Vehicle Name (e.g. Maruti Ertiga AC)"
+                class="px-3.5 py-2.5 rounded-xl bg-brand-greenLight/40 border border-lime-300 text-sm text-slate-900">
+              <input id="adm-usr-vnum" type="text" placeholder="Vehicle Number (e.g. MH 17 AB 1234)"
+                class="px-3.5 py-2.5 rounded-xl bg-brand-greenLight/40 border border-lime-300 text-sm text-slate-900">
+            </div>
+
+            <div id="adm-usr-helper-fields" class="hidden">
+              <input id="adm-usr-hub" type="text" placeholder="Assigned Hub (e.g. Shrirampur Bus Stand Hub)"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-sm text-slate-900">
+            </div>
+
+            <button type="submit" class="px-5 py-2.5 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
+              <i class="fa-solid fa-user-plus mr-1.5 text-brand-greenLight"></i> Create User Account
+            </button>
+          </form>
+        ` : `
+          <!-- Assign Role Tab (Search by Mobile Number) -->
+          <div class="futuristic-card rounded-3xl p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+              <div class="flex-1">
+                <label class="block text-xs font-bold text-brand-blueDeep mb-1">Search User by Mobile Number to Assign Role</label>
+                <div class="flex items-center rounded-xl bg-slate-50 border border-blue-200 overflow-hidden focus-within:border-brand-blue">
+                  <span class="px-3 py-2.5 text-xs font-bold text-slate-500 bg-slate-100 border-r border-blue-100 select-none">+91</span>
+                  <input id="adm-user-phone-search" type="tel" inputmode="numeric" maxlength="10" value="${escapeHtml(adminUserPhoneSearch)}"
+                    oninput="handleAdminUserPhoneSearchInput(this.value)"
+                    placeholder="Enter 10-digit mobile number (e.g. 9876543210)"
+                    class="flex-1 min-w-0 px-3 py-2.5 bg-transparent text-sm text-slate-900 outline-none">
+                  <button id="adm-user-phone-clear" type="button" onclick="handleAdminUserPhoneSearchInput('')"
+                    class="${adminUserPhoneSearch ? '' : 'hidden '}px-3 py-2 text-xs font-bold text-slate-500 hover:text-brand-blue">
+                    Clear
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+              ${['all', 'passenger', 'vendor', 'helper', 'admin', 'superadmin'].map(r => `
+                <button type="button" onclick="setAdminUserFilter('${r}')"
+                  class="px-3.5 py-1.5 rounded-full text-xs font-bold capitalize transition ${
+                    adminUserRoleFilter === r ? 'bg-brand-blue text-white shadow-sm' : 'bg-slate-50 border border-blue-200 text-slate-600 hover:text-brand-blue'
+                  }">
+                  ${r}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div id="adm-users-results-wrap">
+            ${renderAdminUsersListHtml(currentUser)}
+          </div>
+        `}
+      </div>
+    `;
+  }
+
+  window.setAdminUserFilter = function (r) {
+    adminUserRoleFilter = r;
+    renderApp();
+  };
+
+  window.toggleAdminCreateUserFields = function () {
+    const role = document.getElementById('adm-usr-role')?.value || 'passenger';
+    document.getElementById('adm-usr-vendor-fields')?.classList.toggle('hidden', role !== 'vendor');
+    document.getElementById('adm-usr-helper-fields')?.classList.toggle('hidden', role !== 'helper');
+  };
+
+  window.handleAdminCreateUser = async function (e) {
+    e.preventDefault();
+    const actor = getCurrentUser();
+    if (!actor || actor.role !== 'superadmin') {
+      showToast('Only Super Admin can manage Users & Roles.', 'error');
+      return;
+    }
+    const role = document.getElementById('adm-usr-role').value;
+    const name = document.getElementById('adm-usr-name').value.trim();
+    const phoneInput = document.getElementById('adm-usr-phone');
+    const phone = normalizePhone(phoneInput.value);
+    phoneInput.value = phone;
+    const email = document.getElementById('adm-usr-email').value.trim().toLowerCase();
+    const city = document.getElementById('adm-usr-city').value.trim();
+    const pin = (document.getElementById('adm-usr-pass').value || '').trim();
+
+    if (!/^\d{10}$/.test(phone)) {
+      showToast('Mobile number must be exactly 10 digits.', 'error');
+      phoneInput.focus();
+      return;
+    }
+
+    if (!/^\d{6}$/.test(pin)) {
+      showToast('Please enter all 6 digits of the numeric PIN.', 'error');
+      focusIncompletePinOtp('adm-usr-pass');
+      return;
+    }
+
+    const res = await Store.superAdminCreateUser(actor.id, {
+      role,
+      name,
+      phone,
+      email,
+      city,
+      pin,
+      vehicleName: document.getElementById('adm-usr-vname')?.value.trim(),
+      vehicleNumber: document.getElementById('adm-usr-vnum')?.value.trim(),
+      assignedHub: document.getElementById('adm-usr-hub')?.value.trim()
+    });
+    if (!res || !res.ok) {
+      showToast((res && res.error) || 'Failed to create user.', 'error');
+      return;
+    }
+    state = res.state || Store.loadState();
+    showToast(`Created ${role.toUpperCase()} account for ${name}!`, 'success');
+    renderApp();
+  };
+
+  window.openAssignRoleModal = function (userId) {
+    const actor = getCurrentUser();
+    const target = state.users.find(u => u.id === userId);
+    if (!target || target.role === 'superadmin') return;
+    const isSuperAdmin = actor.role === 'superadmin';
+    const modalRoot = document.getElementById('modal-root');
+    const modalCard = document.getElementById('modal-card');
+    modalRoot.classList.remove('hidden');
+    modalRoot.classList.add('flex');
+
+    modalCard.innerHTML = `
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brand-blue">Manual Role Assignment</span>
+          <h3 class="font-display font-bold text-xl text-brand-blueDeep">${escapeHtml(target.name)}</h3>
+          <p class="text-xs text-slate-600">${escapeHtml(target.phone)} • Current: ${escapeHtml(target.role.toUpperCase())}</p>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-blue-50 text-brand-blueDeep flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="confirmAssignRole(event, '${target.id}')" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Assign New Role</label>
+          <select id="assign-role-select" onchange="toggleAssignRoleModalFields()"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm font-semibold text-slate-900">
+            <option value="passenger" ${target.role === 'passenger' ? 'selected' : ''}>Passenger</option>
+            <option value="vendor" ${target.role === 'vendor' ? 'selected' : ''}>Vendor (Fleet Partner)</option>
+            <option value="helper" ${target.role === 'helper' ? 'selected' : ''}>Helper (Hub Staff)</option>
+            ${isSuperAdmin ? `<option value="admin" ${target.role === 'admin' ? 'selected' : ''}>Admin (Dispatch Manager)</option>` : ''}
+          </select>
+        </div>
+
+        <div id="assign-vendor-fields" class="${target.role === 'vendor' ? '' : 'hidden'} space-y-2.5">
+          <input id="assign-vname" type="text" value="${escapeHtml(target.vehicleName || '')}" placeholder="Vehicle Name (e.g. Maruti Ertiga AC)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+          <input id="assign-vnum" type="text" value="${escapeHtml(target.vehicleNumber || '')}" placeholder="Vehicle Number (e.g. MH 17 AB 1234)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+        </div>
+
+        <div id="assign-helper-fields" class="${target.role === 'helper' ? '' : 'hidden'}">
+          <input id="assign-hub" type="text" value="${escapeHtml(target.assignedHub || '')}" placeholder="Assigned Hub (e.g. Shrirampur Stand)"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
+          Save Assigned Role
+        </button>
+      </form>
+    `;
+  };
+
+  window.toggleAssignRoleModalFields = function () {
+    const role = document.getElementById('assign-role-select')?.value || 'passenger';
+    document.getElementById('assign-vendor-fields')?.classList.toggle('hidden', role !== 'vendor');
+    document.getElementById('assign-helper-fields')?.classList.toggle('hidden', role !== 'helper');
+  };
+
+  window.confirmAssignRole = async function (e, userId) {
+    e.preventDefault();
+    const actor = getCurrentUser();
+    const target = state.users.find(u => u.id === userId);
+    const newRole = document.getElementById('assign-role-select').value;
+    if (!actor || actor.role !== 'superadmin') {
+      showToast('Only Super Admin can assign or modify roles.', 'error');
+      return;
+    }
+    if (!target || target.role === 'superadmin') return;
+
+    const res = await Store.superAdminAssignRole(actor.id, target.id, {
+      role: newRole,
+      vehicleName: document.getElementById('assign-vname')?.value.trim(),
+      vehicleNumber: document.getElementById('assign-vnum')?.value.trim(),
+      assignedHub: document.getElementById('assign-hub')?.value.trim()
+    });
+    if (!res || !res.ok) {
+      showToast((res && res.error) || 'Role update failed.', 'error');
+      return;
+    }
+    state = res.state || Store.loadState();
+    closeModal();
+    showToast(`${target.name} is now ${newRole.toUpperCase()}!`, 'success');
+    renderApp();
+  };
+
+  window.deleteUserBySuperAdmin = async function (userId) {
+    const actor = getCurrentUser();
+    if (!actor || actor.role !== 'superadmin') return;
+    const target = state.users.find(u => u.id === userId);
+    if (!target || target.role === 'superadmin') return;
+    const res = await Store.superAdminDeleteUser(actor.id, userId);
+    if (!res || !res.ok) {
+      showToast((res && res.error) || 'Could not remove user.', 'error');
+      return;
+    }
+    state = res.state || Store.loadState();
+    showToast(`Removed user ${target.name}.`, 'info');
+    renderApp();
+  };
+
+  window.openResetPinModal = function (userId) {
+    const actor = getCurrentUser();
+    if (!actor || actor.role !== 'superadmin') return;
+    const target = state.users.find(u => u.id === userId);
+    if (!target) return;
+    const modalRoot = document.getElementById('modal-root');
+    const modalCard = document.getElementById('modal-card');
+    modalRoot.classList.remove('hidden');
+    modalRoot.classList.add('flex');
+
+    modalCard.innerHTML = `
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brand-blue">Unlock &amp; Reset 6-Digit PIN</span>
+          <h3 class="font-display font-bold text-xl text-brand-blueDeep">${escapeHtml(target.name)}</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-blue-50 text-brand-blueDeep flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form onsubmit="confirmResetUserPin(event, '${target.id}')" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">New 6-Digit PIN</label>
+          <div data-otp-pin="reset-pin-val"></div>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
+          Unlock Account &amp; Save PIN
+        </button>
+      </form>
+    `;
+    hydratePinOtpFields(modalCard);
+    focusIncompletePinOtp('reset-pin-val');
+  };
+
+  window.confirmResetUserPin = async function (e, userId) {
+    e.preventDefault();
+    const actor = getCurrentUser();
+    const target = state.users.find(u => u.id === userId);
+    const newPin = (document.getElementById('reset-pin-val').value || '').trim();
+    if (!actor || actor.role !== 'superadmin' || !target) return;
+    if (!/^\d{6}$/.test(newPin)) {
+      showToast('Please enter all 6 digits of the new PIN.', 'error');
+      focusIncompletePinOtp('reset-pin-val');
+      return;
+    }
+    const res = await Store.superAdminResetPin(actor.id, target.id, newPin);
+    if (!res || !res.ok) {
+      showToast((res && res.error) || 'Could not reset PIN.', 'error');
+      return;
+    }
+    state = res.state || Store.loadState();
+    closeModal();
+    showToast(`Account unlocked and 6-digit PIN reset for ${target.name}!`, 'success');
+    renderApp();
   };
 
   // =========================================================
@@ -2020,55 +3145,40 @@
   // =========================================================
   function renderSettingsView(user) {
     return `
-      <div class="space-y-6 max-w-3xl">
+      <div class="space-y-5 max-w-2xl">
         <div>
-          <h1 class="font-display font-black text-2xl text-brand-blueDeep">Account &amp; App Settings</h1>
-          <p class="text-xs text-slate-600">Manage your profile, review legal policies, or check app version details.</p>
+          <h1 class="font-display font-black text-2xl text-brand-blueDeep">Settings</h1>
+          <p class="text-xs text-slate-600">Manage your profile, account security, policies, and app info.</p>
         </div>
 
-        <!-- Edit Profile -->
-        <form onsubmit="handleSaveProfile(event)" class="futuristic-card rounded-3xl p-5 sm:p-6 space-y-4">
-          <h2 class="font-display font-bold text-lg text-brand-blueDeep flex items-center gap-2">
-            <i class="fa-solid fa-user-pen text-brand-blue"></i> Edit Profile
-          </h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
-              <input id="prof-name" type="text" required value="${escapeHtml(user.name)}"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
-              <input id="prof-phone" type="tel" required value="${escapeHtml(user.phone)}"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
-              <input id="prof-email" type="email" required value="${escapeHtml(user.email)}"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
-              <input id="prof-city" type="text" required value="${escapeHtml(user.city || '')}"
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
-            </div>
-            ${user.role === 'vendor' ? `
-              <div>
-                <label class="block text-xs font-semibold text-lime-900 mb-1">Vehicle Name</label>
-                <input id="prof-vname" type="text" value="${escapeHtml(user.vehicleName || '')}"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-brand-greenLight border border-lime-300 text-sm text-slate-900">
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-lime-900 mb-1">Vehicle Number</label>
-                <input id="prof-vnum" type="text" value="${escapeHtml(user.vehicleNumber || '')}"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-brand-greenLight border border-lime-300 text-sm text-slate-900">
-              </div>
-            ` : ''}
-          </div>
-          <button type="submit" class="px-5 py-2.5 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
-            Save Profile Changes
+        <!-- Account & Profile Navigation Rows -->
+        <div class="futuristic-card rounded-3xl p-5 sm:p-6 divide-y divide-blue-100 text-sm">
+          <button type="button" onclick="openEditProfileModal()" class="w-full py-3.5 first:pt-1 flex items-center justify-between text-left hover:text-brand-blue transition">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-user-pen"></i>
+              </span>
+              <span class="min-w-0">
+                <span class="block font-display font-bold text-brand-blueDeep">Edit Profile</span>
+                <span class="block text-xs text-slate-500 truncate">${escapeHtml(user.name)} • ${escapeHtml(user.phone)}</span>
+              </span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
           </button>
-        </form>
+
+          <button type="button" onclick="openAccountModal()" class="w-full py-3.5 last:pb-1 flex items-center justify-between text-left hover:text-brand-blue transition">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-user-shield"></i>
+              </span>
+              <span class="min-w-0">
+                <span class="block font-display font-bold text-brand-blueDeep">Account</span>
+                <span class="block text-xs text-slate-500 truncate">Change PIN, Logout, Delete Account</span>
+              </span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
+          </button>
+        </div>
 
         <!-- Policies & App Version -->
         <div class="glass-panel-dark rounded-3xl p-5 sm:p-6 space-y-4">
@@ -2094,36 +3204,207 @@
             </div>
           </div>
         </div>
-
-        <!-- Delete Profile (Danger Zone) -->
-        <div class="rounded-3xl p-5 bg-rose-50 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h3 class="font-display font-bold text-base text-rose-800">Delete Profile</h3>
-            <p class="text-xs text-rose-700/80">Permanently remove your DailyCab account and profile data from this device.</p>
-          </div>
-          <button type="button" onclick="openDeleteProfileModal()"
-            class="shrink-0 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase tracking-wider transition">
-            <i class="fa-solid fa-user-xmark mr-1.5"></i>Delete Profile
-          </button>
-        </div>
       </div>
     `;
   }
 
-  window.handleSaveProfile = function (e) {
+  window.openEditProfileModal = function () {
+    const user = getCurrentUser();
+    if (!user) return;
+    const modalRoot = document.getElementById('modal-root');
+    const modalCard = document.getElementById('modal-card');
+    modalRoot.classList.remove('hidden');
+    modalRoot.classList.add('flex');
+
+    modalCard.innerHTML = `
+      <form onsubmit="handleSaveProfile(event)" class="space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-blue">Profile</span>
+            <h3 class="font-display font-bold text-xl text-brand-blueDeep">Edit Profile</h3>
+          </div>
+          <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-blue-50 text-brand-blueDeep flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+            <input id="prof-name" type="text" required value="${escapeHtml(user.name)}"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
+            <input id="prof-phone" type="tel" readonly disabled value="${escapeHtml(user.phone)}"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 border border-slate-200 text-sm text-slate-500 cursor-not-allowed">
+            <span class="block text-[10px] text-slate-500 mt-0.5">Verified mobile number cannot be changed.</span>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+            <input id="prof-email" type="email" required value="${escapeHtml(user.email)}"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">City</label>
+            <select id="prof-city" required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+              ${renderMaharashtraCityOptions(user.city || '')}
+            </select>
+          </div>
+          ${user.role === 'vendor' ? `
+            <div>
+              <label class="block text-xs font-semibold text-lime-900 mb-1">Vehicle Name</label>
+              <input id="prof-vname" type="text" value="${escapeHtml(user.vehicleName || '')}"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-brand-greenLight border border-lime-300 text-sm text-slate-900">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-lime-900 mb-1">Vehicle Number</label>
+              <input id="prof-vnum" type="text" value="${escapeHtml(user.vehicleNumber || '')}"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-brand-greenLight border border-lime-300 text-sm text-slate-900">
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="flex items-center gap-3 pt-1">
+          <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-blue-50 text-xs font-bold text-brand-blue">Cancel</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">Save Profile</button>
+        </div>
+      </form>
+    `;
+  };
+
+  window.openAccountModal = function () {
+    const user = getCurrentUser();
+    if (!user) return;
+    const modalRoot = document.getElementById('modal-root');
+    const modalCard = document.getElementById('modal-card');
+    modalRoot.classList.remove('hidden');
+    modalRoot.classList.add('flex');
+
+    modalCard.innerHTML = `
+      <div class="space-y-5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-blue">Security &amp; Session</span>
+            <h3 class="font-display font-bold text-xl text-brand-blueDeep">Account</h3>
+          </div>
+          <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-blue-50 text-brand-blueDeep flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Change 6-Digit PIN -->
+        <form onsubmit="handleChangeMyPin(event)" class="space-y-3.5 pb-4 border-b border-blue-100">
+          <div class="text-xs font-bold uppercase tracking-wider text-slate-600">Change 6-Digit PIN</div>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">Current 6-Digit PIN</label>
+              <div data-otp-pin="set-current-pin" data-otp-size="compact"></div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1.5">New 6-Digit PIN</label>
+              <div data-otp-pin="set-new-pin" data-otp-size="compact"></div>
+            </div>
+          </div>
+          <div id="set-pin-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white font-bold text-xs uppercase tracking-wider transition">
+            Update PIN
+          </button>
+        </form>
+
+        <!-- Logout -->
+        <div class="flex items-center justify-between gap-3 pb-4 border-b border-blue-100">
+          <div>
+            <h4 class="font-display font-bold text-sm text-brand-blueDeep">Sign Out</h4>
+            <p class="text-xs text-slate-500">Sign out of your session on this device.</p>
+          </div>
+          <button type="button" onclick="closeModal(); handleLogout();"
+            class="shrink-0 px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white shadow-sm shadow-red-600/20 font-bold text-xs uppercase tracking-wider transition inline-flex items-center gap-1.5">
+            <i class="fa-solid fa-right-from-bracket"></i>Logout
+          </button>
+        </div>
+
+        <!-- Delete Account -->
+        ${user.role !== 'superadmin' ? `
+          <div class="rounded-2xl p-4 bg-rose-50 border border-rose-200 flex items-center justify-between gap-3">
+            <div>
+              <h4 class="font-display font-bold text-sm text-rose-800">Delete Account</h4>
+              <p class="text-xs text-rose-700/80">Permanently remove your DailyCab account.</p>
+            </div>
+            <button type="button" onclick="openDeleteProfileModal()"
+              class="shrink-0 px-4 py-2.5 rounded-xl bg-white hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 font-bold text-xs uppercase tracking-wider transition">
+              Delete
+            </button>
+          </div>
+        ` : `
+          <div class="rounded-2xl p-3.5 bg-blue-50 border border-blue-200 text-xs text-brand-blueDeep">
+            <strong>Super Admin Protection:</strong> The primary Super Admin account cannot be self-deleted.
+          </div>
+        `}
+      </div>
+    `;
+    hydratePinOtpFields(modalCard);
+  };
+
+  window.handleChangeMyPin = async function (e) {
+    e.preventDefault();
+    const user = getCurrentUser();
+    if (!user || !Store.changeMyPin) return;
+    const currentPin = (document.getElementById('set-current-pin')?.value || '').trim();
+    const newPin = (document.getElementById('set-new-pin')?.value || '').trim();
+    const errEl = document.getElementById('set-pin-error');
+
+    if (!/^\d{6}$/.test(currentPin)) {
+      if (errEl) {
+        errEl.textContent = 'Please enter all 6 digits of your current PIN.';
+        errEl.classList.remove('hidden');
+      }
+      focusIncompletePinOtp('set-current-pin');
+      return;
+    }
+    if (!/^\d{6}$/.test(newPin)) {
+      if (errEl) {
+        errEl.textContent = 'Please enter all 6 digits for your new PIN.';
+        errEl.classList.remove('hidden');
+      }
+      focusIncompletePinOtp('set-new-pin');
+      return;
+    }
+    if (errEl) errEl.classList.add('hidden');
+
+    const res = await Store.changeMyPin(user.id, currentPin, newPin);
+    if (!res || !res.ok) {
+      if (errEl) {
+        errEl.textContent = (res && res.error) || 'Failed to update PIN.';
+        errEl.classList.remove('hidden');
+      }
+      return;
+    }
+
+    if (res.state) state = res.state;
+    setPinOtpValue('set-current-pin', '');
+    setPinOtpValue('set-new-pin', '');
+    closeModal();
+    showToast('6-digit PIN updated successfully!', 'success');
+  };
+
+  window.handleSaveProfile = async function (e) {
     e.preventDefault();
     const user = getCurrentUser();
     if (!user) return;
-    user.name = document.getElementById('prof-name').value.trim();
-    user.phone = document.getElementById('prof-phone').value.trim();
-    user.email = document.getElementById('prof-email').value.trim();
-    user.city = document.getElementById('prof-city').value.trim();
-    if (user.role === 'vendor') {
-      user.vehicleName = document.getElementById('prof-vname')?.value.trim() || user.vehicleName;
-      user.vehicleNumber = document.getElementById('prof-vnum')?.value.trim() || user.vehicleNumber;
-    }
+    const res = await Store.updateMyProfile(user.id, {
+      name: document.getElementById('prof-name').value.trim(),
+      phone: user.phone,
+      email: document.getElementById('prof-email').value.trim(),
+      city: document.getElementById('prof-city').value.trim(),
+      vehicleName: user.role === 'vendor' ? (document.getElementById('prof-vname')?.value.trim() || user.vehicleName) : undefined,
+      vehicleNumber: user.role === 'vendor' ? (document.getElementById('prof-vnum')?.value.trim() || user.vehicleNumber) : undefined
+    });
+    if (res && res.state) state = res.state;
+    closeModal();
     showToast('Profile updated successfully!', 'success');
-    saveAndRender();
+    renderApp();
   };
 
   window.openDeleteProfileModal = function () {
@@ -2151,13 +3432,12 @@
     `;
   };
 
-  window.confirmDeleteProfile = function () {
+  window.confirmDeleteProfile = async function () {
     const user = getCurrentUser();
     if (!user) return;
-    state.users = state.users.filter(u => u.id !== user.id);
-    state.currentUserId = null;
+    const res = await Store.deleteMyProfile(user.id);
+    if (res && res.state) state = res.state;
     closeModal();
-    Store.saveState(state);
     showToast('Your profile has been deleted.', 'info');
     renderApp();
   };
@@ -2231,6 +3511,581 @@
   window.renderSeatBookingModal = renderSeatBookingModal;
   window.renderParcelBookingModal = renderParcelBookingModal;
 
+  function applyAndroidDeviceAccount(payload, forceOverwrite = false) {
+    if (!payload || typeof payload !== 'object') return;
+    const emailEl = document.getElementById('reg-email');
+    const nameEl = document.getElementById('reg-name');
+    const phoneEl = document.getElementById('auth-phone') || document.getElementById('reg-phone');
+    const cityEl = document.getElementById('reg-city');
+    const badgeEl = document.getElementById('reg-email-device-badge');
+
+    const cleanEmail = String(payload.email || '').trim().toLowerCase();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail) && emailEl && (forceOverwrite || !emailEl.value.trim())) {
+      emailEl.value = cleanEmail;
+      if (badgeEl) badgeEl.classList.remove('hidden');
+    }
+    if (payload.name && nameEl && (forceOverwrite || !nameEl.value.trim())) {
+      nameEl.value = String(payload.name).trim();
+    }
+    if (payload.phone && phoneEl && (forceOverwrite || !phoneEl.value.trim())) {
+      phoneEl.value = String(payload.phone).trim();
+    }
+    if (payload.city && cityEl && (forceOverwrite || !cityEl.value.trim())) {
+      hydrateCitySelect(cityEl, String(payload.city).trim());
+    }
+  }
+
+  function detectAndroidDeviceAccount() {
+    if (window.__DAILYCAB_DEVICE_ACCOUNT__) {
+      applyAndroidDeviceAccount(window.__DAILYCAB_DEVICE_ACCOUNT__);
+    }
+
+    const bridges = [window.DailyCabAndroid, window.AndroidBridge];
+    for (const bridge of bridges) {
+      if (!bridge) continue;
+      try {
+        if (typeof bridge.getDeviceAccount === 'function') {
+          const raw = bridge.getDeviceAccount();
+          applyAndroidDeviceAccount(typeof raw === 'string' ? JSON.parse(raw) : raw);
+        } else if (typeof bridge.getSignedInEmail === 'function') {
+          applyAndroidDeviceAccount({ email: bridge.getSignedInEmail() });
+        }
+      } catch (err) {
+        // Ignore bridge access errors in regular browsers
+      }
+    }
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const paramEmail = params.get('device_email') || params.get('email');
+      if (paramEmail) {
+        applyAndroidDeviceAccount({
+          email: paramEmail,
+          name: params.get('device_name') || '',
+          phone: params.get('device_phone') || '',
+          city: params.get('device_city') || ''
+        });
+      }
+    } catch (err) {
+      // Ignore URL parse errors
+    }
+  }
+
+  let latestNotificationData = { unreadCount: 0, notifications: [], devices: [] };
+  let seenNotificationIds = new Set();
+  let notifiedInitUserId = null;
+  let lastSyncedNotifAt = 0;
+  let registeredPushTokenKey = '';
+  let pendingNativePushPayload = null;
+
+  function updateNotificationBadge(count) {
+    const badge = document.getElementById('header-notif-badge');
+    if (!badge) return;
+    const n = Number(count || 0);
+    if (n > 0) {
+      badge.textContent = n > 99 ? '99+' : String(n);
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  function triggerNativeOrBrowserAlert(notif) {
+    if (!notif) return;
+    showToast(`${notif.title}: ${notif.body}`, 'info');
+
+    const bridges = [window.DailyCabAndroid, window.AndroidBridge];
+    for (const bridge of bridges) {
+      if (!bridge) continue;
+      try {
+        if (typeof bridge.showLocalNotification === 'function') {
+          bridge.showLocalNotification(notif.title, notif.body, JSON.stringify(notif.data || {}));
+        } else if (typeof bridge.onPushNotification === 'function') {
+          bridge.onPushNotification(notif.title, notif.body, JSON.stringify(notif.data || {}));
+        }
+      } catch (e) {}
+    }
+
+    try {
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        new Notification(notif.title, { body: notif.body });
+      }
+    } catch (e) {}
+  }
+
+  async function syncNotifications(force = false) {
+    const user = getCurrentUser();
+    if (!user || !Store.listNotifications) return;
+    const now = Date.now();
+    if (!force && now - lastSyncedNotifAt < 3000) return;
+    lastSyncedNotifAt = now;
+
+    const res = await Store.listNotifications(user.id, 30);
+    if (!res || !res.ok) return;
+
+    const list = Array.isArray(res.notifications) ? res.notifications : [];
+    const isInitialForUser = notifiedInitUserId !== user.id;
+
+    if (isInitialForUser) {
+      notifiedInitUserId = user.id;
+      seenNotificationIds = new Set(list.map(n => n.id));
+    } else {
+      list.slice().reverse().forEach(n => {
+        if (!seenNotificationIds.has(n.id)) {
+          seenNotificationIds.add(n.id);
+          if (!n.isRead) {
+            triggerNativeOrBrowserAlert(n);
+          }
+        }
+      });
+    }
+
+    latestNotificationData = {
+      unreadCount: Number(res.unreadCount || 0),
+      notifications: list,
+      devices: Array.isArray(res.devices) ? res.devices : []
+    };
+    updateNotificationBadge(latestNotificationData.unreadCount);
+  }
+
+  async function detectAndRegisterMobilePushToken(user) {
+    if (!user || !Store.registerPushToken) return;
+    let payload = pendingNativePushPayload;
+
+    if (!payload && window.__DAILYCAB_PUSH_TOKEN__) {
+      const p = window.__DAILYCAB_PUSH_TOKEN__;
+      payload = typeof p === 'string' ? { token: p, platform: 'android', provider: 'fcm' } : p;
+    }
+
+    if (!payload) {
+      const bridges = [window.DailyCabAndroid, window.AndroidBridge];
+      for (const bridge of bridges) {
+        if (!bridge) continue;
+        try {
+          if (typeof bridge.getFcmToken === 'function') {
+            const t = bridge.getFcmToken();
+            if (t) {
+              payload = { token: t, platform: 'android', provider: 'fcm', deviceLabel: 'Android App' };
+              break;
+            }
+          } else if (typeof bridge.getPushToken === 'function') {
+            const raw = bridge.getPushToken();
+            if (raw) {
+              payload = typeof raw === 'string' && raw.trim().startsWith('{')
+                ? JSON.parse(raw)
+                : { token: String(raw), platform: 'android', provider: 'fcm', deviceLabel: 'Mobile App' };
+              break;
+            }
+          }
+        } catch (e) {}
+      }
+    }
+
+    if (!payload) {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const fcm = params.get('fcm_token') || params.get('expo_token');
+        if (fcm) {
+          payload = {
+            token: fcm,
+            platform: params.get('expo_token') ? 'expo' : (params.get('platform') || 'android'),
+            provider: params.get('expo_token') ? 'expo' : 'fcm',
+            deviceLabel: params.get('device_label') || 'Mobile App'
+          };
+        }
+      } catch (e) {}
+    }
+
+    if (!payload || !payload.token) return;
+    const key = `${user.id}:${String(payload.token).trim()}`;
+    if (registeredPushTokenKey === key) return;
+
+    const res = await Store.registerPushToken(
+      user.id,
+      payload.token,
+      payload.platform || 'android',
+      payload.provider || 'fcm',
+      payload.deviceLabel || 'DailyCab Mobile App'
+    );
+    if (res && res.ok) {
+      registeredPushTokenKey = key;
+      pendingNativePushPayload = null;
+    }
+  }
+
+  window.openNotificationsModal = async function () {
+    const user = getCurrentUser();
+    if (!user) return;
+    await syncNotifications(true);
+
+    const modalRoot = document.getElementById('modal-root');
+    const modalCard = document.getElementById('modal-card');
+    modalRoot.classList.remove('hidden');
+    modalRoot.classList.add('flex');
+
+    const browserPerm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+    const devices = latestNotificationData.devices || [];
+    const list = latestNotificationData.notifications || [];
+
+    modalCard.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-blue">Real-Time Alerts</span>
+            <h3 class="font-display font-bold text-xl text-brand-blueDeep">Notifications &amp; Mobile Push</h3>
+          </div>
+          <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-blue-50 text-brand-blueDeep flex items-center justify-center">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-200 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <div class="font-bold text-brand-blueDeep">Mobile App Push (FCM &amp; Expo Ready)</div>
+              <div class="text-[11px] text-slate-600 mt-0.5">
+                ${devices.length > 0
+                  ? `${devices.length} mobile device(s) linked to your account.`
+                  : 'Waiting for mobile app token via DailyCabNativeBridge or /rpc/dailycab_register_push_token.'}
+              </div>
+            </div>
+            <button type="button" onclick="handleSendTestPush()"
+              class="px-3 py-1.5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white font-bold text-[11px] transition">
+              Send Test Alert
+            </button>
+          </div>
+
+          ${devices.length > 0 ? `
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${devices.map(d => `
+                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-[10px]">
+                  <i class="fa-solid fa-mobile-screen mr-1"></i>${escapeHtml(d.deviceLabel || d.platform)} (${escapeHtml(d.provider.toUpperCase())})
+                </span>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <div class="pt-2 border-t border-blue-200 flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-[11px] text-slate-600">
+              Browser Alerts:
+              <strong class="text-brand-blueDeep">${
+                browserPerm === 'granted' ? 'Enabled' : browserPerm === 'denied' ? 'Blocked in browser' : browserPerm === 'unsupported' ? 'Not supported' : 'Not enabled'
+              }</strong>
+            </span>
+            ${browserPerm === 'default' ? `
+              <button type="button" onclick="handleRequestBrowserNotifications()"
+                class="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-brand-blue font-bold text-[11px] hover:bg-blue-100">
+                Enable Browser Alerts
+              </button>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold text-brand-blueDeep">Recent Activity (${list.length})</span>
+          ${latestNotificationData.unreadCount > 0 ? `
+            <button type="button" onclick="handleMarkAllNotificationsRead()" class="text-xs font-bold text-brand-blue hover:underline">
+              Mark all read
+            </button>
+          ` : ''}
+        </div>
+
+        <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
+          ${list.length === 0 ? `
+            <div class="p-6 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
+              No notifications yet. You will receive instant alerts here and on mobile for ride bookings, approvals, and parcels.
+            </div>
+          ` : list.map(n => `
+            <div class="p-3 rounded-2xl border text-xs ${n.isRead ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-emerald-50/70 border-emerald-200 text-slate-900'}">
+              <div class="flex items-start justify-between gap-2">
+                <span class="font-bold text-brand-blueDeep">${escapeHtml(n.title)}</span>
+                <span class="text-[10px] text-slate-400 shrink-0">${n.isRead ? 'Read' : 'New'}</span>
+              </div>
+              <p class="mt-1 leading-relaxed">${escapeHtml(n.body)}</p>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  };
+
+  window.handleMarkAllNotificationsRead = async function () {
+    const user = getCurrentUser();
+    if (!user || !Store.markNotificationsRead) return;
+    await Store.markNotificationsRead(user.id, null);
+    await syncNotifications(true);
+    openNotificationsModal();
+  };
+
+  window.handleRequestBrowserNotifications = async function () {
+    if (typeof Notification === 'undefined') return;
+    const perm = await Notification.requestPermission();
+    showToast(perm === 'granted' ? 'Browser notifications enabled!' : 'Browser notification permission not granted.', perm === 'granted' ? 'success' : 'info');
+    openNotificationsModal();
+  };
+
+  window.handleSendTestPush = async function () {
+    const user = getCurrentUser();
+    if (!user || !Store.sendTestPushNotification) return;
+    const res = await Store.sendTestPushNotification(user.id);
+    if (!res || !res.ok) {
+      showToast((res && res.error) || 'Could not queue test push.', 'error');
+      return;
+    }
+    showToast('Test notification queued! Opening alert preview...', 'success');
+    await syncNotifications(true);
+    openNotificationsModal();
+  };
+
+  window.DailyCabNativeBridge = {
+    setDeviceAccount: payload => applyAndroidDeviceAccount(payload, true),
+    setDeviceEmail: (email, name) => applyAndroidDeviceAccount({ email, name }, true),
+    detectDeviceAccount: detectAndroidDeviceAccount,
+    registerPushToken: async (token, platform = 'android', provider = 'fcm', deviceLabel = 'DailyCab Mobile App') => {
+      pendingNativePushPayload = { token, platform, provider, deviceLabel };
+      const user = getCurrentUser();
+      if (user) {
+        await detectAndRegisterMobilePushToken(user);
+        return true;
+      }
+      return false;
+    },
+    unregisterPushToken: async (token) => {
+      const user = getCurrentUser();
+      if (user && Store.unregisterPushToken) {
+        return Store.unregisterPushToken(user.id, token);
+      }
+      return { ok: true };
+    },
+    refreshNotifications: () => syncNotifications(true)
+  };
+
+  function updateCloudStatusBadge(status) {
+    const s = status || (Store.getCloudStatus ? Store.getCloudStatus() : { mode: 'local', connected: false });
+    document.querySelectorAll('[data-cloud-dot]').forEach(dot => {
+      if (s.connected) {
+        dot.className = 'w-2 h-2 rounded-full bg-brand-green';
+      } else if (s.connecting) {
+        dot.className = 'w-2 h-2 rounded-full bg-sky-300 animate-pulse';
+      } else if (s.error) {
+        dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-300';
+      }
+    });
+    document.querySelectorAll('[data-cloud-label]').forEach(lbl => {
+      if (s.connected && s.mode === 'supabase') {
+        lbl.textContent = 'Supabase Live';
+      } else if (s.connected) {
+        lbl.textContent = 'Firebase Live';
+      } else if (s.connecting) {
+        lbl.textContent = 'Connecting DB...';
+      } else if (s.error) {
+        lbl.textContent = 'DB Error';
+      } else {
+        lbl.textContent = 'Local DB';
+      }
+    });
+  }
+
+  function extractFirebaseConfig(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) return null;
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+    } catch (e) {
+      // Fallback: parse Firebase Console JS object literal syntax
+    }
+    const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId'];
+    const result = {};
+    keys.forEach(k => {
+      const re = new RegExp(`["']?${k}["']?\\s*:\\s*["']([^"']+)["']`);
+      const m = text.match(re);
+      if (m && m[1]) result[k] = m[1].trim();
+    });
+    return (result.apiKey && result.projectId) ? result : null;
+  }
+
+  window.switchDbSetupTab = function (provider) {
+    const sbPanel = document.getElementById('db-panel-supabase');
+    const fbPanel = document.getElementById('db-panel-firebase');
+    const sbBtn = document.getElementById('db-tab-supabase');
+    const fbBtn = document.getElementById('db-tab-firebase');
+    if (provider === 'supabase') {
+      sbPanel?.classList.remove('hidden');
+      fbPanel?.classList.add('hidden');
+      if (sbBtn) sbBtn.className = 'py-2 rounded-xl text-xs font-bold bg-brand-blue text-white shadow';
+      if (fbBtn) fbBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-brand-blue';
+    } else {
+      sbPanel?.classList.add('hidden');
+      fbPanel?.classList.remove('hidden');
+      if (fbBtn) fbBtn.className = 'py-2 rounded-xl text-xs font-bold bg-brand-blue text-white shadow';
+      if (sbBtn) sbBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-brand-blue';
+    }
+  };
+
+  window.openFirebaseSetupModal = function () {
+    const status = Store.getCloudStatus ? Store.getCloudStatus() : { mode: 'local', connected: false };
+    const isFb = status.mode === 'firestore';
+    const modalRoot = document.getElementById('modal-root');
+    const modalCard = document.getElementById('modal-card');
+    modalRoot.classList.remove('hidden');
+    modalRoot.classList.add('flex');
+
+    modalCard.innerHTML = `
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-brand-blue">Permanent Cloud Database</span>
+          <h3 class="font-display font-bold text-xl text-brand-blueDeep">Connect Live Database</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-blue-50 text-brand-blueDeep flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="p-3.5 rounded-2xl border mb-4 text-xs ${
+        status.connected
+          ? 'bg-emerald-50 border-emerald-300 text-lime-900'
+          : status.error
+          ? 'bg-rose-50 border-rose-300 text-rose-800'
+          : 'bg-blue-50 border-blue-200 text-brand-blueDeep'
+      }">
+        ${
+          status.connected
+            ? `<strong>Connected Live (${status.mode === 'supabase' ? 'Supabase PostgreSQL' : 'Firebase Firestore'})</strong>: <code>${escapeHtml(status.projectId)}</code>. All data persists permanently across devices.`
+            : status.error
+            ? `<strong>Connection Issue (${escapeHtml(status.projectId || 'Cloud DB')}):</strong> ${escapeHtml(status.error)}`
+            : `Currently running on <strong>Local Browser Storage</strong>. Connect <strong>Supabase PostgreSQL</strong> below (or commit credentials in <code>supabase-config.js</code> for all users).`
+        }
+      </div>
+
+      <div class="grid grid-cols-2 p-1 rounded-2xl bg-blue-50 border border-blue-100 mb-4">
+        <button id="db-tab-supabase" type="button" onclick="switchDbSetupTab('supabase')"
+          class="py-2 rounded-xl text-xs font-bold ${!isFb ? 'bg-brand-blue text-white shadow' : 'text-slate-600 hover:text-brand-blue'}">
+          Supabase (PostgreSQL)
+        </button>
+        <button id="db-tab-firebase" type="button" onclick="switchDbSetupTab('firebase')"
+          class="py-2 rounded-xl text-xs font-bold ${isFb ? 'bg-brand-blue text-white shadow' : 'text-slate-600 hover:text-brand-blue'}">
+          Firebase (Firestore)
+        </button>
+      </div>
+
+      <form id="db-panel-supabase" onsubmit="handleConnectSupabase(event)" class="space-y-3 ${isFb ? 'hidden' : ''}">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+          <input id="sb-url-input" type="url" required placeholder="https://your-project.supabase.co"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-xs font-mono text-slate-900">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Supabase <code>anon</code> Public Key</label>
+          <textarea id="sb-anon-input" rows="3" required placeholder="eyJhbGciOi..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-xs font-mono text-slate-900"></textarea>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <input id="sb-edge-otp" type="checkbox" class="accent-blue-600 w-4 h-4">
+          Use deployed <code>send-otp</code> Edge Function for live SMS OTP
+        </label>
+        <div class="flex items-center gap-2">
+          <button type="submit" class="flex-1 py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
+            Connect Supabase DB
+          </button>
+          ${status.hasOverride ? `
+            <button type="button" onclick="handleDisconnectFirebaseOverride()" class="px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs">
+              Disconnect
+            </button>
+          ` : ''}
+        </div>
+      </form>
+
+      <form id="db-panel-firebase" onsubmit="handleConnectFirebase(event)" class="space-y-3 ${!isFb ? 'hidden' : ''}">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Paste <code>firebaseConfig</code> (JSON or JS snippet from Firebase Console)</label>
+          <textarea id="fb-config-input" rows="6" placeholder='{
+  apiKey: "AIza...",
+  authDomain: "your-app.firebaseapp.com",
+  projectId: "your-app",
+  storageBucket: "your-app.firebasestorage.app",
+  messagingSenderId: "1234567890",
+  appId: "1:1234567890:web:abc"
+}' class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-xs font-mono text-slate-900"></textarea>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="submit" class="flex-1 py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
+            Connect Cloud Firestore
+          </button>
+          ${status.hasOverride ? `
+            <button type="button" onclick="handleDisconnectFirebaseOverride()" class="px-4 py-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 font-bold text-xs">
+              Disconnect
+            </button>
+          ` : ''}
+        </div>
+      </form>
+      <div class="mt-4 pt-3 border-t border-blue-100 flex items-center justify-between gap-2 text-[11px] text-slate-600">
+        <span>Need to clear old rides/bookings?</span>
+        <button type="button" onclick="handleResetDemo()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-slate-700 hover:text-rose-700 font-bold">
+          Clear &amp; Start Fresh
+        </button>
+      </div>
+    `;
+  };
+
+  window.handleConnectSupabase = async function (e) {
+    e.preventDefault();
+    const url = (document.getElementById('sb-url-input')?.value || '').trim();
+    const anonKey = (document.getElementById('sb-anon-input')?.value || '').trim();
+    const useEdgeFunctionOtp = Boolean(document.getElementById('sb-edge-otp')?.checked);
+    if (!url || !anonKey) {
+      showToast('Please enter both Supabase Project URL and anon public key.', 'error');
+      return;
+    }
+    closeModal();
+    showToast('Connecting to Supabase PostgreSQL...', 'info');
+    try {
+      await Store.setSupabaseConfigOverride({ url, anonKey, useEdgeFunctionOtp });
+      const st = Store.getCloudStatus();
+      if (st.connected) {
+        showToast(`Connected live to Supabase (${st.projectId})!`, 'success');
+      } else if (st.error) {
+        showToast(`Supabase error: ${st.error}`, 'error');
+      }
+    } catch (err) {
+      showToast(err && err.message ? err.message : 'Failed to connect Supabase.', 'error');
+    }
+  };
+
+  window.handleConnectFirebase = async function (e) {
+    e.preventDefault();
+    const raw = document.getElementById('fb-config-input')?.value || '';
+    const parsed = extractFirebaseConfig(raw);
+    if (!parsed) {
+      showToast('Could not find apiKey and projectId in pasted Firebase config.', 'error');
+      return;
+    }
+    closeModal();
+    showToast(`Connecting to Firebase (${parsed.projectId})...`, 'info');
+    try {
+      await Store.setFirebaseConfigOverride(parsed);
+      const st = Store.getCloudStatus();
+      if (st.connected) {
+        showToast(`Connected live to Cloud Firestore (${st.projectId})!`, 'success');
+      } else if (st.error) {
+        showToast(`Firebase error: ${st.error}`, 'error');
+      }
+    } catch (err) {
+      showToast(err && err.message ? err.message : 'Failed to connect Firebase.', 'error');
+    }
+  };
+
+  window.handleDisconnectFirebaseOverride = async function () {
+    closeModal();
+    await Store.clearFirebaseConfigOverride();
+    state = Store.loadState();
+    updateCloudStatusBadge(Store.getCloudStatus());
+    showToast('Switched back to default database config.', 'info');
+    renderApp();
+  };
+
   document.addEventListener('DOMContentLoaded', () => {
     const yearEl = document.getElementById('auth-year');
     if (yearEl) yearEl.textContent = new Date().getFullYear();
@@ -2242,6 +4097,53 @@
       });
     }
 
+    hydrateCitySelect(document.getElementById('reg-city'), '');
+    hydratePinOtpFields(document);
+    detectAndroidDeviceAccount();
     renderApp();
+    updateCloudStatusBadge(Store.getCloudStatus ? Store.getCloudStatus() : null);
+
+    const splashEl = document.getElementById('app-splash');
+    const splashVid = document.getElementById('splash-video');
+    if (splashEl) {
+      let closedSplash = false;
+      const dismissSplash = () => {
+        if (closedSplash) return;
+        closedSplash = true;
+        splashEl.classList.add('opacity-0');
+        setTimeout(() => {
+          splashEl.classList.add('hidden');
+          if (!getCurrentUser()) {
+            document.getElementById('auth-phone')?.focus();
+          }
+        }, 320);
+      };
+
+      if (splashVid) {
+        try {
+          splashVid.playbackRate = 2.2;
+          const p = splashVid.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (e) {}
+        splashVid.addEventListener('ended', dismissSplash, { once: true });
+      }
+      setTimeout(dismissSplash, 2800);
+    }
+
+    if (Store.initCloudSync) {
+      Store.initCloudSync((cloudState, status) => {
+        state = cloudState;
+        updateCloudStatusBadge(status);
+
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        const modalOpen = modalRoot && !modalRoot.classList.contains('hidden');
+        const editingInsideApp = getCurrentUser() && ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag);
+        if (!modalOpen && !editingInsideApp) {
+          renderApp();
+        } else if (getCurrentUser()) {
+          syncNotifications(false);
+        }
+      });
+    }
   });
 })(window, document);

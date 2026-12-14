@@ -106,6 +106,18 @@
       box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
     }
 
+    select {
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      appearance: none;
+      padding-right: 2.5rem !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.875rem center;
+      background-size: 1rem 1rem;
+      cursor: pointer;
+    }
+
     /* Mobile Preview Mode for desktop reviewers */
     body.mobile-preview-mode {
       background: #dbeafe;
@@ -136,6 +148,11 @@
       flex: 1;
       padding-bottom: 16px;
     }
+
+    .splash-video-blend {
+      -webkit-mask-image: radial-gradient(ellipse 90% 88% at center, #000 70%, transparent 100%);
+      mask-image: radial-gradient(ellipse 90% 88% at center, #000 70%, transparent 100%);
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-brand-blueDeep font-sans antialiased selection:bg-brand-green selection:text-brand-blueDeep min-h-screen">
@@ -143,286 +160,196 @@
   <!-- Toast Notification Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
+  <!-- Splash Screen Overlay (Animated Logo Video on Matching Cream Backdrop) -->
+  <div id="app-splash" style="background: radial-gradient(circle at center, #f4f2e6 0%, #eeecdf 100%);"
+    class="fixed inset-0 z-[200] flex items-center justify-center transition-opacity duration-300 px-6">
+    <video id="splash-video" src="assets/dailycab-splash.mp4?v=opt1_26" poster="assets/dailycab-splash-poster.jpg"
+      autoplay muted playsinline preload="auto"
+      class="w-full max-w-md h-auto object-contain splash-video-blend pointer-events-none"></video>
+  </div>
+
   <!-- =========================================================
-       1. UNIFIED AUTHENTICATION VIEW (Login + Inclusive Signup)
+       1. UNIFIED AUTHENTICATION VIEW (Clean Login Card Only)
        ========================================================= -->
-  <div id="auth-screen" class="min-h-screen flex flex-col justify-between relative overflow-hidden">
+  <div id="auth-screen" class="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-4 py-8">
     <!-- Subtle Solid Background Decor -->
     <div class="absolute -top-36 -left-32 w-96 h-96 bg-blue-200/40 rounded-full blur-3xl pointer-events-none"></div>
     <div class="absolute -bottom-36 -right-32 w-96 h-96 bg-emerald-200/40 rounded-full blur-3xl pointer-events-none"></div>
 
-    <!-- Top Strip -->
-    <header class="relative z-10 bg-brand-blue text-white border-b-4 border-brand-green shadow-md">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <a href="index.html" class="flex items-center gap-3 group">
-          <div class="w-11 h-11 rounded-xl bg-brand-cream border border-white/60 overflow-hidden shadow-md shrink-0 flex items-center justify-center">
-            <img src="assets/dailycab-logo.jpg" alt="Daily Cab Logo" class="w-full h-full object-cover">
-          </div>
-          <div>
-            <div class="font-display font-black text-xl tracking-tight text-white flex items-center gap-2">
-              daily cab
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-brand-green text-brand-blueDeep font-black uppercase tracking-wider">Web App</span>
-            </div>
-            <div class="text-[10px] font-semibold text-blue-100 tracking-wider uppercase">
-              Your Journey. Our Commitment.
-            </div>
-          </div>
-        </a>
-
-        <div class="flex items-center gap-3 text-xs">
-          <a href="index.html" class="text-white/95 hover:text-brand-greenLight transition font-semibold hidden sm:inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-globe"></i> Main Website
-          </a>
-          <a href="app.html" class="text-white/95 hover:text-brand-greenLight transition font-semibold hidden sm:inline-flex items-center gap-1.5">
-            <i class="fa-solid fa-mobile-screen"></i> App Showcase
-          </a>
-          <span class="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-brand-greenLight font-mono text-[11px] font-bold">
-            v2.0.0
-          </span>
+    <div class="relative z-10 w-full max-w-md mx-auto space-y-5">
+      <!-- Compact Brand Header -->
+      <div class="flex flex-col items-center text-center">
+        <div class="w-16 h-16 rounded-2xl bg-brand-cream border-2 border-blue-200 overflow-hidden shadow-md mb-3 flex items-center justify-center">
+          <img src="assets/dailycab-logo.jpg" alt="Daily Cab Logo" class="w-full h-full object-cover">
+        </div>
+        <div class="font-display font-black text-2xl tracking-tight text-brand-blueDeep">daily cab</div>
+        <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mt-0.5">
+          Your Journey. Our Commitment.
         </div>
       </div>
-    </header>
 
-    <!-- Main Auth Content -->
-    <main class="relative z-10 flex-1 flex items-center justify-center px-4 py-8 sm:py-12">
-      <div class="max-w-5xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <!-- Auth Card -->
+      <div class="futuristic-card rounded-3xl p-6 sm:p-8 w-full">
 
-        <!-- Left Brand & Unified App Overview -->
-        <div class="lg:col-span-6 space-y-6 text-center lg:text-left">
-          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider badge-eco-future shadow-sm">
-            <i class="fa-solid fa-layer-group text-emerald-600"></i> One App • Automatic Role Detection
-          </div>
-
-          <h1 class="font-display font-black text-3xl sm:text-4xl lg:text-5xl text-brand-blueDeep leading-tight">
-            One Smart Portal for
-            <span class="text-brand-blue underline decoration-brand-green decoration-4 underline-offset-4">Riders, Admins &amp; Vendors</span>
-          </h1>
-
-          <p class="text-slate-600 text-sm sm:text-base leading-relaxed max-w-xl mx-auto lg:mx-0">
-            Sign in once with your mobile number or email — no confusing role dropdowns. DailyCab automatically opens your tailored workspace for seat booking, parcel delivery, dispatch management, or vendor trips.
-          </p>
-
-          <!-- Capability Pills -->
-          <div class="grid grid-cols-2 gap-3 text-left max-w-xl mx-auto lg:mx-0">
-            <div class="p-3.5 rounded-2xl bg-white border border-blue-100 shadow-sm">
-              <div class="flex items-center gap-2 text-brand-blue font-bold text-xs mb-1">
-                <i class="fa-solid fa-user-check"></i> Passengers
-              </div>
-              <p class="text-[11px] text-slate-500">Book seats &amp; parcels, view backend rules, pay securely, and track money saved.</p>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-white border border-blue-100 shadow-sm">
-              <div class="flex items-center gap-2 text-brand-blueDark font-bold text-xs mb-1">
-                <i class="fa-solid fa-shield-halved"></i> Admin Dispatch
-              </div>
-              <p class="text-[11px] text-slate-500">Post rides, approve requests, share overflow seats to vendors, edit live rules.</p>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-white border border-emerald-200 shadow-sm">
-              <div class="flex items-center gap-2 text-emerald-700 font-bold text-xs mb-1">
-                <i class="fa-solid fa-car-side"></i> Fleet Vendors
-              </div>
-              <p class="text-[11px] text-slate-500">View admin-shared rides, pickup &amp; drop passengers, track seats &amp; payouts.</p>
-            </div>
-            <div class="p-3.5 rounded-2xl bg-white border border-blue-100 shadow-sm">
-              <div class="flex items-center gap-2 text-sky-700 font-bold text-xs mb-1">
-                <i class="fa-solid fa-clipboard-check"></i> Dispatch Helpers
-              </div>
-              <p class="text-[11px] text-slate-500">Verify passenger boarding and parcel handoffs at route pickup hubs.</p>
-            </div>
-          </div>
-
-          <!-- Instant Demo Quick-Fill Helper -->
-          <div class="p-4 rounded-2xl bg-white border-2 border-blue-200 shadow-sm text-left max-w-xl mx-auto lg:mx-0">
-            <div class="flex items-center justify-between mb-2.5">
-              <span class="text-xs font-bold uppercase tracking-wider text-brand-blue flex items-center gap-1.5">
-                <i class="fa-solid fa-wand-magic-sparkles text-emerald-500"></i> Quick Demo Accounts (1-Click Fill)
-              </span>
-              <span class="text-[11px] text-slate-500">Password: <code class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold">password123</code></span>
-            </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              <button type="button" onclick="fillDemoLogin('9876543210')" class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-brand-blue text-xs font-bold transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-user"></i> Passenger
-              </button>
-              <button type="button" onclick="fillDemoLogin('9529657004')" class="px-3 py-2 rounded-xl bg-brand-blue hover:bg-brand-blueDark border border-brand-blue text-white text-xs font-bold transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-user-tie text-brand-greenLight"></i> Admin
-              </button>
-              <button type="button" onclick="fillDemoLogin('9123456780')" class="px-3 py-2 rounded-xl bg-brand-greenLight hover:bg-lime-200 border border-lime-300 text-lime-900 text-xs font-bold transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-taxi"></i> Vendor
-              </button>
-              <button type="button" onclick="fillDemoLogin('9988776655')" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-bold transition flex items-center justify-center gap-1.5">
-                <i class="fa-solid fa-hands-helping"></i> Helper
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right Auth Card (Unified Login & Smooth Inclusive Registration) -->
-        <div class="lg:col-span-6">
-          <div class="futuristic-card rounded-3xl p-6 sm:p-8 max-w-md mx-auto">
-            <!-- Mode Switcher -->
-            <div class="grid grid-cols-2 p-1 rounded-2xl bg-blue-50 border border-blue-100 mb-6">
-              <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')" class="py-2.5 rounded-xl text-sm font-bold transition bg-brand-blue text-white shadow-md">
-                Sign In
-              </button>
-              <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')" class="py-2.5 rounded-xl text-sm font-bold transition text-slate-600 hover:text-brand-blue">
-                Create Account
-              </button>
-            </div>
-
-            <!-- LOGIN FORM (Strictly NO Role Dropdown!) -->
-            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+            <!-- STEP 1: ENTER 10-DIGIT MOBILE NUMBER + PROCEED -->
+            <form id="auth-step-phone" onsubmit="handlePhoneProceed(event)" class="space-y-4">
               <div>
-                <h2 class="font-display font-bold text-xl text-brand-blueDeep">Welcome Back</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Enter your mobile number or email to continue.</p>
+                <h2 class="font-display font-bold text-xl text-brand-blueDeep">Sign In or Sign Up</h2>
+                <p class="text-xs text-slate-600 mt-0.5">Enter your 10-digit mobile number and click Proceed.</p>
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mobile Number or Email</label>
-                <div class="relative">
-                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-blue-500">
-                    <i class="fa-solid fa-mobile-screen-button"></i>
-                  </span>
-                  <input id="login-identifier" type="text" required placeholder="e.g. 9876543210 or email@domain.com"
-                    class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900 placeholder-slate-400">
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Mobile Number</label>
+                <div class="flex items-center rounded-xl bg-slate-50 border border-blue-200 overflow-hidden focus-within:border-brand-blue">
+                  <span class="px-3.5 py-3 text-xs font-bold text-slate-500 bg-slate-100 border-r border-blue-100 select-none">+91</span>
+                  <input id="auth-phone" type="tel" autocomplete="tel-national" inputmode="numeric" pattern="[0-9]{10}" minlength="10" maxlength="10"
+                    oninput="handleAuthPhoneInput(this)" required placeholder="Enter 10-digit mobile number"
+                    title="Enter a valid 10-digit mobile number"
+                    class="flex-1 min-w-0 px-3.5 py-3 bg-transparent text-sm text-slate-900 placeholder-slate-400 outline-none">
                 </div>
               </div>
 
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
-                <div class="relative">
-                  <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-blue-500">
-                    <i class="fa-solid fa-lock"></i>
-                  </span>
-                  <input id="login-password" type="password" required placeholder="Enter your password"
-                    class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900 placeholder-slate-400">
-                </div>
-              </div>
-
-              <div id="login-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
-
-              <button type="submit" class="w-full py-3.5 rounded-xl btn-bio-electric font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2">
-                <span>Sign In to DailyCab</span>
+              <button id="auth-proceed-btn" type="submit" class="w-full py-3.5 rounded-xl btn-bio-electric font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2">
+                <span>Proceed</span>
                 <i class="fa-solid fa-arrow-right text-emerald-100"></i>
               </button>
 
               <p class="text-[11px] text-center text-slate-500 pt-1">
-                By signing in, you agree to our
-                <button type="button" onclick="openPolicyModal('privacy')" class="text-brand-blue font-semibold hover:underline">Privacy Policy</button> &amp;
-                <button type="button" onclick="openPolicyModal('terms')" class="text-brand-blue font-semibold hover:underline">Terms</button>.
+                By continuing, you agree to our
+                <a href="privacy-policy.html" class="text-brand-blue font-semibold hover:underline">Privacy Policy</a> &amp;
+                <a href="terms.html" class="text-brand-blue font-semibold hover:underline">Terms &amp; Conditions</a>
+                • <a href="about.html" class="text-brand-blue font-semibold hover:underline">About Us</a>.
               </p>
             </form>
 
-            <!-- INCLUSIVE REGISTRATION FORM -->
-            <form id="register-form" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
-              <div>
-                <h2 class="font-display font-bold text-xl text-brand-blueDeep">Join DailyCab</h2>
-                <p class="text-xs text-slate-500 mt-0.5">One smooth onboarding for travelers &amp; fleet partners.</p>
+            <!-- STEP 2A: EXISTING USER -> LOGIN WITH 6-DIGIT PIN -->
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4 hidden">
+              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 text-xs font-bold text-emerald-900">
+                  <i class="fa-solid fa-user-check text-emerald-600"></i>
+                  <span>+91 <span id="login-phone-display"></span></span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">Registered</span>
+                </div>
+                <button type="button" onclick="resetAuthToPhone()" class="text-xs font-bold text-brand-blue hover:underline">
+                  Change
+                </button>
               </div>
 
-              <!-- Inclusive Role Cards (No cold dropdown) -->
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1.5">How will you use DailyCab?</label>
-                <div class="grid grid-cols-3 gap-2">
-                  <label class="cursor-pointer">
-                    <input type="radio" name="reg-role" value="passenger" checked onchange="toggleRegExtraFields()" class="peer sr-only">
-                    <div class="p-2.5 rounded-xl border border-blue-200 bg-slate-50 peer-checked:border-brand-blue peer-checked:bg-blue-50 text-center transition">
-                      <i class="fa-solid fa-user text-brand-blue text-sm mb-1 block"></i>
-                      <span class="text-[11px] font-bold text-slate-800 block">Passenger</span>
-                    </div>
-                  </label>
-                  <label class="cursor-pointer">
-                    <input type="radio" name="reg-role" value="vendor" onchange="toggleRegExtraFields()" class="peer sr-only">
-                    <div class="p-2.5 rounded-xl border border-blue-200 bg-slate-50 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 text-center transition">
-                      <i class="fa-solid fa-taxi text-emerald-600 text-sm mb-1 block"></i>
-                      <span class="text-[11px] font-bold text-slate-800 block">Vendor</span>
-                    </div>
-                  </label>
-                  <label class="cursor-pointer">
-                    <input type="radio" name="reg-role" value="helper" onchange="toggleRegExtraFields()" class="peer sr-only">
-                    <div class="p-2.5 rounded-xl border border-blue-200 bg-slate-50 peer-checked:border-sky-600 peer-checked:bg-sky-50 text-center transition">
-                      <i class="fa-solid fa-clipboard-user text-sky-700 text-sm mb-1 block"></i>
-                      <span class="text-[11px] font-bold text-slate-800 block">Helper</span>
-                    </div>
-                  </label>
+                <h2 class="font-display font-bold text-xl text-brand-blueDeep">Welcome Back</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Enter your 6-digit PIN to sign in to DailyCab.</p>
+              </div>
+
+              <input id="login-identifier" type="hidden" value="">
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">6-Digit PIN</label>
+                <div data-otp-pin="login-password"></div>
+                <p class="text-[11px] text-slate-500 mt-1.5">Locks for 15 minutes after 5 failed PIN attempts.</p>
+              </div>
+
+              <button id="login-submit-btn" type="submit" class="w-full py-3.5 rounded-xl btn-bio-electric font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2">
+                <span>Sign In to DailyCab</span>
+                <i class="fa-solid fa-arrow-right text-emerald-100"></i>
+              </button>
+            </form>
+
+            <!-- STEP 2B: NEW USER -> GENERATE OTP & VERIFY BEFORE SIGN UP -->
+            <div id="auth-step-otp" class="space-y-4 hidden">
+              <div class="p-3 rounded-2xl bg-blue-50 border border-blue-200 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 text-xs font-bold text-brand-blueDeep">
+                  <i class="fa-solid fa-mobile-screen-button text-brand-blue"></i>
+                  <span>+91 <span id="otp-phone-display"></span></span>
+                  <span class="px-2 py-0.5 rounded-full bg-blue-100 text-brand-blue text-[10px]">New Number</span>
                 </div>
+                <button type="button" onclick="resetAuthToPhone()" class="text-xs font-bold text-brand-blue hover:underline">
+                  Change
+                </button>
+              </div>
+
+              <div>
+                <h2 class="font-display font-bold text-xl text-brand-blueDeep">Verify Mobile Number</h2>
+                <p class="text-xs text-slate-600 mt-0.5">This number is not registered yet. Generate a 6-digit OTP to continue to Sign Up.</p>
+              </div>
+
+              <button id="reg-send-otp-btn" type="button" onclick="handleSendMobileOtp()"
+                class="w-full py-3 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>Generate OTP</span>
+              </button>
+
+              <!-- Mobile Number OTP Verification Box -->
+              <div id="reg-otp-panel" class="hidden p-3.5 rounded-2xl bg-blue-50/80 border border-blue-200 space-y-3">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <span class="text-xs font-bold text-brand-blueDeep">
+                    <i class="fa-solid fa-shield-halved text-brand-blue mr-1"></i>Enter 6-Digit OTP
+                  </span>
+                  <span id="reg-otp-hint" class="text-[11px] font-semibold text-brand-blue"></span>
+                </div>
+                <div data-otp-pin="reg-mobile-otp" data-otp-size="compact"></div>
+                <button id="reg-verify-otp-btn" type="button" onclick="handleVerifyMobileOtp()"
+                  class="w-full py-2.5 rounded-xl bg-brand-green hover:bg-brand-greenDark text-brand-blueDeep hover:text-white text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-2">
+                  <span>Verify &amp; Proceed to Sign Up</span>
+                  <i class="fa-solid fa-arrow-right"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- STEP 3: NEW USER -> COMPLETE SIGN-UP PAGE -->
+            <form id="reg-step-2-form" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
+              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-2 text-xs font-bold text-emerald-900">
+                  <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                  <span>+91 <span id="reg-verified-phone-display"></span></span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px]">OTP Verified</span>
+                </div>
+                <button type="button" onclick="resetAuthToPhone()" class="text-xs font-bold text-brand-blue hover:underline">
+                  Change
+                </button>
+              </div>
+
+              <p class="text-xs text-slate-600">Complete your profile and set a 6-digit login PIN.</p>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
+                <input id="reg-name" type="text" autocomplete="name" required placeholder="e.g. Rohan Deshmukh"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900 placeholder-slate-400">
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Full Name</label>
-                  <input id="reg-name" type="text" required placeholder="e.g. Rohan Deshmukh"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900 placeholder-slate-400">
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
-                  <input id="reg-phone" type="tel" required placeholder="10-digit mobile"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900 placeholder-slate-400">
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
-                  <input id="reg-email" type="email" required placeholder="you@example.com"
+                  <div class="flex items-center justify-between gap-2 mb-1">
+                    <label class="block text-xs font-semibold text-slate-700">Email Address</label>
+                    <span id="reg-email-device-badge" class="hidden text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900">
+                      Android Device
+                    </span>
+                  </div>
+                  <input id="reg-email" type="email" autocomplete="email" inputmode="email" required placeholder="you@example.com"
                     class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900 placeholder-slate-400">
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1">Home City</label>
-                  <input id="reg-city" type="text" required placeholder="e.g. Shrirampur / Pune"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900 placeholder-slate-400">
+                  <select id="reg-city" autocomplete="address-level2" required
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+                    <option value="">Select city (Maharashtra)</option>
+                  </select>
                 </div>
-              </div>
-
-              <!-- Vendor-specific optional onboarding fields -->
-              <div id="reg-vendor-fields" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                <div>
-                  <label class="block text-xs font-semibold text-emerald-800 mb-1">Vehicle Name</label>
-                  <input id="reg-vehicle-name" type="text" placeholder="e.g. Maruti Ertiga AC"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50/60 border border-emerald-300 text-sm text-slate-900 placeholder-slate-400">
-                </div>
-                <div>
-                  <label class="block text-xs font-semibold text-emerald-800 mb-1">Registration No.</label>
-                  <input id="reg-vehicle-num" type="text" placeholder="e.g. MH 17 AB 1234"
-                    class="w-full px-3.5 py-2.5 rounded-xl bg-emerald-50/60 border border-emerald-300 text-sm text-slate-900 placeholder-slate-400">
-                </div>
-              </div>
-
-              <!-- Helper-specific hub field -->
-              <div id="reg-helper-fields" class="hidden pt-1">
-                <label class="block text-xs font-semibold text-sky-800 mb-1">Assigned Pickup Hub</label>
-                <input id="reg-helper-hub" type="text" placeholder="e.g. Shrirampur Bus Stand Hub"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-sky-50 border border-sky-200 text-sm text-slate-900 placeholder-slate-400">
               </div>
 
               <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Create Password</label>
-                <input id="reg-password" type="password" required minlength="4" placeholder="Minimum 4 characters"
-                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900 placeholder-slate-400">
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">Create 6-Digit PIN</label>
+                <div data-otp-pin="reg-password"></div>
               </div>
 
-              <div id="reg-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
-
               <button type="submit" class="w-full py-3.5 rounded-xl btn-bio-electric font-bold text-sm uppercase tracking-wider flex items-center justify-center gap-2">
-                <span>Create Account &amp; Continue</span>
-                <i class="fa-solid fa-check-circle text-emerald-100"></i>
+                <span>Create Account</span>
+                <i class="fa-solid fa-check-circle text-brand-greenLight"></i>
               </button>
             </form>
-          </div>
-        </div>
 
+            <div id="auth-error" class="hidden mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
       </div>
-    </main>
-
-    <!-- Auth Footer with Policy URLs -->
-    <footer class="relative z-10 border-t border-blue-100 bg-white/90 py-4 px-4 text-xs text-slate-600">
-      <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
-        <div>© <span id="auth-year">2026</span> DailyCab Services • Version 2.0.0</div>
-        <div class="flex items-center gap-4 font-semibold text-brand-blue">
-          <button type="button" onclick="openPolicyModal('about')" class="hover:underline">About Us</button>
-          <button type="button" onclick="openPolicyModal('privacy')" class="hover:underline">Privacy Policy</button>
-          <button type="button" onclick="openPolicyModal('terms')" class="hover:underline">Terms of Service</button>
-        </div>
-      </div>
-    </footer>
+    </div>
   </div>
 
   <!-- =========================================================
@@ -431,22 +358,22 @@
   <div id="app-shell" class="hidden min-h-screen bg-slate-50">
     <div id="app-frame" class="min-h-screen flex flex-col bg-slate-50">
 
-      <!-- Top App Bar (Option 1: Azure Blue + Official Logo + Logo Leaf Green) -->
+      <!-- Top App Bar (Logo only on left, no text/name) -->
       <header class="sticky top-0 z-40 bg-brand-blue text-white border-b-4 border-brand-green px-4 sm:px-6 h-16 flex items-center justify-between shrink-0 shadow-md">
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="w-10 h-10 rounded-xl bg-brand-cream border border-white/60 overflow-hidden shadow-sm shrink-0 flex items-center justify-center">
+        <div class="flex items-center shrink-0">
+          <div class="w-11 h-11 rounded-xl bg-brand-cream border border-white/60 overflow-hidden shadow-sm shrink-0 flex items-center justify-center">
             <img src="assets/dailycab-logo.jpg" alt="Daily Cab Logo" class="w-full h-full object-cover">
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="font-display font-black text-lg tracking-tight text-white truncate">daily cab</span>
-              <span id="header-role-badge" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-brand-green text-brand-blueDeep shrink-0"></span>
-            </div>
-            <div class="text-[11px] text-blue-100 truncate" id="header-user-greeting"></div>
           </div>
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
+          <!-- Database Connection Status / Firebase Setup -->
+          <button type="button" onclick="openFirebaseSetupModal()" data-cloud-status-btn title="Database Connection Status"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold text-white transition">
+            <span data-cloud-dot class="w-2 h-2 rounded-full bg-amber-300"></span>
+            <span data-cloud-label class="hidden md:inline">Local DB</span>
+          </button>
+
           <!-- Mobile Frame Preview Toggle (Desktop only) -->
           <button type="button" id="btn-mobile-preview" onclick="toggleMobilePreview()" title="Toggle Android/iOS Mobile Frame Preview"
             class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold text-white transition">
@@ -454,24 +381,17 @@
             <span id="mobile-preview-label">Mobile View</span>
           </button>
 
-          <!-- Reset Demo Data -->
-          <button type="button" onclick="handleResetDemo()" title="Reset Demo Data"
-            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold text-white transition">
-            <i class="fa-solid fa-rotate-left text-brand-greenLight"></i>
-            <span class="hidden sm:inline">Reset Demo</span>
+          <!-- Push & In-App Notifications -->
+          <button type="button" id="btn-notifications" onclick="openNotificationsModal()" title="Notifications &amp; Push Alerts"
+            class="relative w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white hover:text-brand-greenLight transition">
+            <i class="fa-solid fa-bell"></i>
+            <span id="header-notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-green text-brand-blueDeep text-[10px] font-black flex items-center justify-center border border-white shadow">0</span>
           </button>
 
           <!-- Settings Shortcut -->
           <button type="button" onclick="navigateTo('settings')" title="Profile & Settings"
             class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white hover:text-brand-greenLight transition">
             <i class="fa-solid fa-gear"></i>
-          </button>
-
-          <!-- Logout -->
-          <button type="button" onclick="handleLogout()" title="Sign Out"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-green hover:bg-brand-greenDark text-xs font-black text-brand-blueDeep hover:text-white transition">
-            <i class="fa-solid fa-right-from-bracket"></i>
-            <span class="hidden sm:inline">Sign Out</span>
           </button>
         </div>
       </header>
@@ -489,11 +409,11 @@
               <span class="font-mono text-brand-blue font-bold">v2.0.0</span>
             </div>
             <div class="flex items-center gap-3 px-2 font-semibold text-brand-blue">
-              <button type="button" onclick="openPolicyModal('privacy')" class="hover:underline transition">Privacy</button>
+              <a href="privacy-policy.html" class="hover:underline transition">Privacy</a>
               <span class="text-slate-300">•</span>
-              <button type="button" onclick="openPolicyModal('about')" class="hover:underline transition">About</button>
+              <a href="about.html" class="hover:underline transition">About</a>
               <span class="text-slate-300">•</span>
-              <button type="button" onclick="openPolicyModal('terms')" class="hover:underline transition">Terms</button>
+              <a href="terms.html" class="hover:underline transition">Terms</a>
             </div>
           </div>
         </aside>
@@ -517,8 +437,17 @@
     </div>
   </div>
 
+  <!-- Supabase JS SDK (primary live PostgreSQL cloud database) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js?v=opt1_29"></script>
+
+  <!-- Firebase Compat SDK (optional alternative cloud database) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js?v=opt1_29"></script>
+
   <!-- Scripts (cache-busted so browser always loads latest Option 1 theme) -->
-  <script src="portal-store.js?v=opt1_3"></script>
-  <script src="portal.js?v=opt1_3"></script>
+  <script src="portal-store.js?v=opt1_29"></script>
+  <script src="portal.js?v=opt1_29"></script>
 </body>
 </html>
