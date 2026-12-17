@@ -17,6 +17,8 @@
   };
   let adminRequestFilter = 'all';
   let activeModalContext = null;
+  let isForceUpdateBlocked = false;
+  let softUpdateDismissedThisSession = false;
 
   // Helpers
   function escapeHtml(str) {
@@ -197,7 +199,9 @@
       hidden.value = initialVal;
 
       const row = document.createElement('div');
-      row.className = compact ? 'flex items-center gap-1.5 flex-wrap' : 'flex items-center gap-1.5 sm:gap-2 flex-wrap';
+      row.className = compact
+        ? 'flex items-center gap-1 sm:gap-1.5 flex-nowrap w-full max-w-xs'
+        : 'flex items-center gap-1.5 sm:gap-2 flex-nowrap w-full max-w-sm';
 
       const boxes = [];
       let masked = true;
@@ -236,8 +240,8 @@
         box.setAttribute('aria-label', `PIN digit ${i + 1} of 6`);
         box.value = initialVal[i] || '';
         box.className = compact
-          ? 'w-9 h-10 rounded-xl bg-slate-50 border-2 border-blue-200 focus:border-brand-blue focus:bg-white text-center font-mono text-sm font-bold text-brand-blueDeep outline-none transition'
-          : 'w-10 h-11 sm:w-11 sm:h-12 rounded-xl bg-slate-50 border-2 border-blue-200 focus:border-brand-blue focus:bg-white text-center font-mono text-lg font-bold text-brand-blueDeep outline-none transition';
+          ? 'flex-1 min-w-0 max-w-[38px] h-10 rounded-xl bg-slate-50 border-2 border-blue-200 focus:border-brand-blue focus:bg-white text-center font-mono text-sm font-bold text-brand-blueDeep outline-none transition'
+          : 'flex-1 min-w-0 max-w-[44px] h-11 sm:h-12 rounded-xl bg-slate-50 border-2 border-blue-200 focus:border-brand-blue focus:bg-white text-center font-mono text-lg font-bold text-brand-blueDeep outline-none transition';
 
         box.addEventListener('focus', () => box.select());
 
@@ -297,7 +301,7 @@
       toggleBtn.setAttribute('aria-label', 'Show or hide 6-digit PIN');
       toggleBtn.className = compact
         ? 'w-9 h-10 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep hover:bg-blue-100 flex items-center justify-center text-xs transition shrink-0'
-        : 'w-10 h-11 sm:w-11 sm:h-12 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep hover:bg-blue-100 flex items-center justify-center text-sm transition shrink-0';
+        : 'w-10 sm:w-11 h-11 sm:h-12 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep hover:bg-blue-100 flex items-center justify-center text-sm transition shrink-0';
       toggleBtn.innerHTML = '<i class="fa-regular fa-eye"></i>';
       toggleBtn.addEventListener('click', () => {
         masked = !masked;
@@ -691,6 +695,10 @@
   }
 
   window.navigateTo = function (tabId) {
+    if (tabId === 'rules' && activeTab !== 'rules') {
+      adminRulesTab = null;
+      adminRulesEditCtx = null;
+    }
     activeTab = tabId;
     renderApp();
     const scrollArea = document.getElementById('app-scroll-area');
@@ -715,7 +723,7 @@
     appShell.classList.remove('hidden');
 
     const navItems = getNavItemsForRole(user.role);
-    if (!activeTab || !navItems.some(n => n.id === activeTab)) {
+    if (!activeTab || (activeTab !== 'notifications' && activeTab !== 'settings' && !navItems.some(n => n.id === activeTab))) {
       activeTab = getDefaultTabForRole(user.role);
     }
 
@@ -770,7 +778,9 @@
     }).join('');
 
     const main = document.getElementById('main-view');
-    if (activeTab === 'settings') {
+    if (activeTab === 'notifications') {
+      main.innerHTML = renderNotificationsView(user);
+    } else if (activeTab === 'settings') {
       main.innerHTML = renderSettingsView(user);
     } else if (user.role === 'passenger') {
       if (activeTab === 'search') main.innerHTML = renderPassengerSearchView(user, 'seat');
@@ -808,9 +818,13 @@
   // 3. PASSENGER VIEWS & FLOWS
   // =========================================================
   function getCityDatalistHtml() {
+    const known = new Set([...(state.backendConfig.popularCities || [])]);
+    (Store.MAHARASHTRA_CITIES || []).forEach(g => {
+      (g.cities || []).forEach(c => known.add(c));
+    });
     return `
       <datalist id="dailycab-cities">
-        ${state.backendConfig.popularCities.map(c => `<option value="${escapeHtml(c)}">`).join('')}
+        ${Array.from(known).map(c => `<option value="${escapeHtml(c)}">`).join('')}
       </datalist>
     `;
   }
@@ -878,6 +892,27 @@
     return `
       <div class="space-y-6">
         ${getCityDatalistHtml()}
+
+        ${activePromoOffer ? `
+          <div class="rounded-2xl p-4 bg-gradient-to-r from-emerald-50 to-blue-50 border-2 border-emerald-300 flex items-start justify-between gap-3 shadow-sm">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 rounded-xl bg-brand-green text-brand-blueDeep flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-gift text-base"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-black text-emerald-900 uppercase tracking-wider">Offer For You</span>
+                  ${activePromoOffer.promoCode ? `<span class="px-2 py-0.5 rounded-full bg-brand-blue text-white text-[10px] font-mono font-bold">${escapeHtml(activePromoOffer.promoCode)}</span>` : ''}
+                </div>
+                <div class="font-display font-bold text-sm text-brand-blueDeep mt-0.5">${escapeHtml(activePromoOffer.title)}</div>
+                <p class="text-xs text-slate-700 mt-0.5">${escapeHtml(activePromoOffer.body)}</p>
+              </div>
+            </div>
+            <button type="button" onclick="activePromoOffer = null; renderApp();" class="w-7 h-7 rounded-full bg-white text-slate-500 hover:text-brand-blue flex items-center justify-center shrink-0">
+              <i class="fa-solid fa-xmark text-xs"></i>
+            </button>
+          </div>
+        ` : ''}
 
         <!-- Hero Search Banner -->
         <div class="futuristic-card rounded-3xl p-5 sm:p-6">
@@ -1072,6 +1107,14 @@
   }
 
   function getBookingPointsForRide(ride, mode, preferredPoint = '') {
+    const explicitSpots = mode === 'pickup' ? ride.pickupSpots : ride.dropSpots;
+    if (Array.isArray(explicitSpots) && explicitSpots.length > 0) {
+      const list = explicitSpots.map(s => String(s || '').trim()).filter(Boolean);
+      if (preferredPoint && !list.includes(preferredPoint)) {
+        list.unshift(preferredPoint);
+      }
+      return list;
+    }
     const primaryCity = mode === 'pickup' ? ride.source : ride.destination;
     const pts = [...getRoutePointsForCity(primaryCity)];
     const via = Array.isArray(ride.viaPoints) ? ride.viaPoints : [];
@@ -1092,8 +1135,8 @@
     const ride = state.rides.find(r => r.id === rideId);
     if (!ride) return;
     const user = getCurrentUser();
-    const defaultPickup = ride.pickupPoint || getRoutePointsForCity(ride.source)[0] || ride.source;
-    const defaultDrop = ride.dropPoint || getRoutePointsForCity(ride.destination)[0] || ride.destination;
+    const defaultPickup = (Array.isArray(ride.pickupSpots) && ride.pickupSpots[0]) || ride.pickupPoint || getRoutePointsForCity(ride.source)[0] || ride.source;
+    const defaultDrop = (Array.isArray(ride.dropSpots) && ride.dropSpots[0]) || ride.dropPoint || getRoutePointsForCity(ride.destination)[0] || ride.destination;
     activeModalContext = {
       type: 'seat',
       step: 1,
@@ -1214,7 +1257,11 @@
               <i class="fa-solid fa-server"></i> Booking Rules (Live Backend Policy)
             </span>
             <ul class="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
-              ${state.backendConfig.bookingRules.map(rule => `<li>${escapeHtml(rule)}</li>`).join('')}
+              ${state.backendConfig.bookingRules.map(rule => {
+                const isReq = /^\[required\]\s*/i.test(String(rule || ''));
+                const txt = isReq ? String(rule).replace(/^\[required\]\s*/i, '') : String(rule || '');
+                return `<li>${isReq ? '<span class="inline-block mr-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-black uppercase">Required</span>' : ''}${escapeHtml(txt)}</li>`;
+              }).join('')}
             </ul>
           </div>
 
@@ -1460,7 +1507,11 @@
               <i class="fa-solid fa-server"></i> Parcel Rules (Backend Policy)
             </div>
             <ul class="space-y-1.5 text-xs text-slate-700 list-disc pl-4">
-              ${state.backendConfig.parcelRules.map(rule => `<li>${escapeHtml(rule)}</li>`).join('')}
+              ${state.backendConfig.parcelRules.map(rule => {
+                const isReq = /^\[required\]\s*/i.test(String(rule || ''));
+                const txt = isReq ? String(rule).replace(/^\[required\]\s*/i, '') : String(rule || '');
+                return `<li>${isReq ? '<span class="inline-block mr-1 px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-black uppercase">Required</span>' : ''}${escapeHtml(txt)}</li>`;
+              }).join('')}
             </ul>
           </div>
 
@@ -1601,7 +1652,11 @@
                         <a href="tel:${escapeHtml(vendor.phone)}" class="px-2.5 py-1 rounded-lg bg-brand-green text-brand-blueDeep font-bold hover:bg-emerald-300">Call</a>
                       </div>
                     ` : ''}
-                    ${b.adminNote ? `<p class="text-[11px] text-slate-600 italic"><i class="fa-solid fa-comment-dots mr-1"></i>${escapeHtml(b.adminNote)}</p>` : ''}
+                    ${b.adminNote ? `
+                      <div class="${b.status === 'rejected' ? 'p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium' : 'text-[11px] text-slate-600 italic'}">
+                        <i class="fa-solid ${b.status === 'rejected' ? 'fa-circle-exclamation text-rose-600' : 'fa-comment-dots'} mr-1"></i>${escapeHtml(b.adminNote)}
+                      </div>
+                    ` : ''}
                   </div>
                 `;
               }).join('')}
@@ -1634,6 +1689,11 @@
                     <span>Probable Rate: <strong class="text-lime-900">${Store.formatCurrency(p.probableMin)} – ${Store.formatCurrency(p.probableMax)}</strong></span>
                   </div>
                   <div class="text-xs text-slate-600">Receiver: ${escapeHtml(p.receiverName)} (${escapeHtml(p.receiverPhone)})</div>
+                  ${p.adminNote ? `
+                    <div class="${p.status === 'rejected' ? 'p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium' : 'text-[11px] text-slate-600 italic'}">
+                      <i class="fa-solid ${p.status === 'rejected' ? 'fa-circle-exclamation text-rose-600' : 'fa-comment-dots'} mr-1"></i>${escapeHtml(p.adminNote)}
+                    </div>
+                  ` : ''}
                 </div>
               `).join('')}
             </div>
@@ -1766,7 +1826,10 @@
             <h1 class="font-display font-black text-2xl text-brand-blueDeep">Admin Command &amp; Analytics</h1>
             <p class="text-xs text-slate-600">Live operational overview of passengers, parcels, vendor sharing, and revenue.</p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openSendOfferModal()" class="px-4 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold">
+              <i class="fa-solid fa-gift mr-1"></i>Send Offer
+            </button>
             <button type="button" onclick="navigateTo('rides')" class="px-4 py-2.5 rounded-xl btn-bio-electric text-xs font-bold">
               + Post New Ride
             </button>
@@ -1855,16 +1918,177 @@
 
   // --- Admin Post & Manage Rides View ---
   let adminDraftViaPoints = [];
+  let adminDraftPickupSpots = [];
+  let adminDraftDropSpots = [];
+  let adminCustomPickupSpots = [];
+  let adminCustomDropSpots = [];
+  let adminDraftSpotsSeeded = false;
 
-  window.updateAdminViaPreview = function () {
-    const src = (document.getElementById('adm-ride-src')?.value || 'Source').trim();
-    const dst = (document.getElementById('adm-ride-dst')?.value || 'Destination').trim();
+  function formatRideSpotLabel(city, spot, isPrimaryCity = false) {
+    const cleanCity = String(city || '').trim();
+    const cleanSpot = String(spot || '').trim();
+    if (!cleanSpot) return '';
+    if (isPrimaryCity || !cleanCity) return cleanSpot;
+    return cleanSpot.toLowerCase().includes(cleanCity.toLowerCase()) ? cleanSpot : `${cleanCity} — ${cleanSpot}`;
+  }
+
+  function getSpotsListForCityRaw(city) {
+    const rp = (state.backendConfig && state.backendConfig.routePoints) || {};
+    const q = String(city || '').trim().toLowerCase();
+    if (!q) return [];
+    const exactKey = Object.keys(rp).find(k => k.toLowerCase() === q);
+    if (exactKey && Array.isArray(rp[exactKey]) && rp[exactKey].length > 0) {
+      return rp[exactKey];
+    }
+    const clean = String(city || '').trim();
+    return [`${clean} Bus Stand`, `${clean} Highway Bypass`];
+  }
+
+  function getMergedDraftViaCities() {
     const customRaw = (document.getElementById('adm-ride-via-custom')?.value || '').trim();
     const customList = customRaw ? customRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
     const combined = [...adminDraftViaPoints];
     customList.forEach(c => {
       if (!combined.some(x => x.toLowerCase() === c.toLowerCase())) combined.push(c);
     });
+    return combined;
+  }
+
+  function getCandidateSpotsForDraft(mode, srcOverride, dstOverride) {
+    const src = String(srcOverride !== undefined ? srcOverride : (document.getElementById('adm-ride-src')?.value || 'Shrirampur')).trim();
+    const dst = String(dstOverride !== undefined ? dstOverride : (document.getElementById('adm-ride-dst')?.value || 'Pune (Shivajinagar)')).trim();
+    const primaryCity = mode === 'pickup' ? src : dst;
+    const viaCities = getMergedDraftViaCities();
+    const candidates = [];
+
+    const pushUnique = (label, groupCity) => {
+      if (!label || candidates.some(item => item.label.toLowerCase() === label.toLowerCase())) return;
+      candidates.push({ label, city: groupCity });
+    };
+
+    getSpotsListForCityRaw(primaryCity).forEach(pt => pushUnique(formatRideSpotLabel(primaryCity, pt, true), primaryCity));
+    viaCities.forEach(vCity => {
+      getSpotsListForCityRaw(vCity).forEach(pt => pushUnique(formatRideSpotLabel(vCity, pt, false), vCity));
+    });
+    const customList = mode === 'pickup' ? adminCustomPickupSpots : adminCustomDropSpots;
+    customList.forEach(pt => pushUnique(pt, 'Custom'));
+    return candidates;
+  }
+
+  function ensureDraftSpotsSeeded(defaultSrc, defaultDst) {
+    if (adminDraftSpotsSeeded) return;
+    adminDraftPickupSpots = getCandidateSpotsForDraft('pickup', defaultSrc, defaultDst).map(c => c.label);
+    adminDraftDropSpots = getCandidateSpotsForDraft('drop', defaultSrc, defaultDst).map(c => c.label);
+    adminDraftSpotsSeeded = true;
+  }
+
+  function renderDraftSpotChipsHtml(mode) {
+    const candidates = getCandidateSpotsForDraft(mode);
+    const selected = mode === 'pickup' ? adminDraftPickupSpots : adminDraftDropSpots;
+    if (!candidates.length) {
+      return '<span class="text-[11px] text-slate-500">Enter a city above to choose pickup/drop spots.</span>';
+    }
+    return candidates.map(({ label }) => {
+      const active = selected.includes(label);
+      return `
+        <button type="button" onclick="toggleAdminRideSpot('${mode}', '${escapeHtml(label)}')"
+          class="${active
+            ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-blue text-white border border-brand-blue shadow-sm transition inline-flex items-center gap-1'
+            : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white hover:bg-blue-50 text-slate-600 border border-blue-200 transition inline-flex items-center gap-1'}">
+          <i class="fa-solid ${active ? 'fa-check' : 'fa-plus'} text-[9px]"></i>
+          <span>${escapeHtml(label)}</span>
+        </button>
+      `;
+    }).join('');
+  }
+
+  function refreshDraftSpotContainers() {
+    const pWrap = document.getElementById('adm-pickup-spots-wrap');
+    const pCnt = document.getElementById('adm-pickup-spots-count');
+    const dWrap = document.getElementById('adm-drop-spots-wrap');
+    const dCnt = document.getElementById('adm-drop-spots-count');
+    if (pWrap) pWrap.innerHTML = renderDraftSpotChipsHtml('pickup');
+    if (pCnt) pCnt.textContent = `${adminDraftPickupSpots.length} selected`;
+    if (dWrap) dWrap.innerHTML = renderDraftSpotChipsHtml('drop');
+    if (dCnt) dCnt.textContent = `${adminDraftDropSpots.length} selected`;
+  }
+
+  window.toggleAdminRideSpot = function (mode, label) {
+    const arr = mode === 'pickup' ? adminDraftPickupSpots : adminDraftDropSpots;
+    const idx = arr.indexOf(label);
+    if (idx >= 0) arr.splice(idx, 1);
+    else arr.push(label);
+    refreshDraftSpotContainers();
+  };
+
+  window.setAllAdminRideSpots = function (mode, selectAll) {
+    const candidates = getCandidateSpotsForDraft(mode).map(c => c.label);
+    if (mode === 'pickup') {
+      adminDraftPickupSpots = selectAll ? candidates : [];
+    } else {
+      adminDraftDropSpots = selectAll ? candidates : [];
+    }
+    refreshDraftSpotContainers();
+  };
+
+  window.addAdminCustomSpot = function (mode) {
+    const input = document.getElementById(mode === 'pickup' ? 'adm-custom-pickup-spot' : 'adm-custom-drop-spot');
+    const val = (input?.value || '').trim();
+    if (!val) return;
+    if (mode === 'pickup') {
+      if (!adminCustomPickupSpots.includes(val)) adminCustomPickupSpots.push(val);
+      if (!adminDraftPickupSpots.includes(val)) adminDraftPickupSpots.push(val);
+    } else {
+      if (!adminCustomDropSpots.includes(val)) adminCustomDropSpots.push(val);
+      if (!adminDraftDropSpots.includes(val)) adminDraftDropSpots.push(val);
+    }
+    if (input) input.value = '';
+    refreshDraftSpotContainers();
+  };
+
+  window.addAdminViaCityFromSelect = function (selectEl) {
+    const city = (selectEl?.value || '').trim();
+    if (!city) return;
+    if (!adminDraftViaPoints.some(x => x.toLowerCase() === city.toLowerCase())) {
+      adminDraftViaPoints.push(city);
+      // Auto-include predefined spots for this newly added intermediate city
+      getSpotsListForCityRaw(city).forEach(pt => {
+        const lbl = formatRideSpotLabel(city, pt, false);
+        if (lbl && !adminDraftPickupSpots.includes(lbl)) adminDraftPickupSpots.push(lbl);
+        if (lbl && !adminDraftDropSpots.includes(lbl)) adminDraftDropSpots.push(lbl);
+      });
+    }
+    if (selectEl) selectEl.value = '';
+    syncAdminViaUi();
+  };
+
+  function syncAdminViaUi() {
+    document.querySelectorAll('[data-via-chip]').forEach(btn => {
+      const c = btn.getAttribute('data-via-chip');
+      const active = adminDraftViaPoints.includes(c);
+      btn.className = active
+        ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-blue text-white border border-brand-blue shadow-sm transition'
+        : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-50 hover:bg-blue-50 text-slate-700 border border-blue-200 transition';
+    });
+    const selectedChipsEl = document.getElementById('adm-selected-via-chips');
+    if (selectedChipsEl) {
+      selectedChipsEl.innerHTML = adminDraftViaPoints.length
+        ? adminDraftViaPoints.map((c, idx) => `
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-greenLight border border-emerald-300 text-lime-900 text-[11px] font-bold">
+              <span>${idx + 1}. ${escapeHtml(c)}</span>
+              <button type="button" onclick="toggleAdminViaPoint('${escapeHtml(c)}')" class="hover:text-rose-700 ml-0.5">&times;</button>
+            </span>
+          `).join('')
+        : '<span class="text-[11px] text-slate-500">No intermediate cities added yet.</span>';
+    }
+    updateAdminViaPreview();
+    refreshDraftSpotContainers();
+  }
+
+  window.updateAdminViaPreview = function () {
+    const src = (document.getElementById('adm-ride-src')?.value || 'Source').trim();
+    const dst = (document.getElementById('adm-ride-dst')?.value || 'Destination').trim();
+    const combined = getMergedDraftViaCities();
     const prevEl = document.getElementById('adm-via-route-preview');
     if (prevEl) {
       prevEl.textContent = [src, ...combined, dst].filter(Boolean).join(' → ');
@@ -1873,37 +2097,47 @@
 
   window.toggleAdminViaPoint = function (city) {
     const idx = adminDraftViaPoints.indexOf(city);
-    if (idx >= 0) adminDraftViaPoints.splice(idx, 1);
-    else adminDraftViaPoints.push(city);
-
-    document.querySelectorAll('[data-via-chip]').forEach(btn => {
-      const c = btn.getAttribute('data-via-chip');
-      const active = adminDraftViaPoints.includes(c);
-      btn.className = active
-        ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-blue text-white border border-brand-blue shadow-sm transition'
-        : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-50 hover:bg-blue-50 text-slate-700 border border-blue-200 transition';
-    });
-    updateAdminViaPreview();
+    if (idx >= 0) {
+      adminDraftViaPoints.splice(idx, 1);
+      const cityPrefix = `${city.toLowerCase()} —`;
+      adminDraftPickupSpots = adminDraftPickupSpots.filter(s => !s.toLowerCase().startsWith(cityPrefix));
+      adminDraftDropSpots = adminDraftDropSpots.filter(s => !s.toLowerCase().startsWith(cityPrefix));
+    } else {
+      adminDraftViaPoints.push(city);
+      getSpotsListForCityRaw(city).forEach(pt => {
+        const lbl = formatRideSpotLabel(city, pt, false);
+        if (lbl && !adminDraftPickupSpots.includes(lbl)) adminDraftPickupSpots.push(lbl);
+        if (lbl && !adminDraftDropSpots.includes(lbl)) adminDraftDropSpots.push(lbl);
+      });
+    }
+    syncAdminViaUi();
   };
 
   window.refreshAdminRidePoints = function (which = 'both') {
     if (which === 'both' || which === 'pickup') {
       const src = document.getElementById('adm-ride-src')?.value || '';
       const pickupSel = document.getElementById('adm-ride-pickup');
+      const pts = getRoutePointsForCity(src);
       if (pickupSel) {
-        const pts = getRoutePointsForCity(src);
         pickupSel.innerHTML = pts.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
       }
+      pts.forEach(pt => {
+        if (pt && !adminDraftPickupSpots.includes(pt)) adminDraftPickupSpots.push(pt);
+      });
     }
     if (which === 'both' || which === 'drop') {
       const dst = document.getElementById('adm-ride-dst')?.value || '';
       const dropSel = document.getElementById('adm-ride-drop');
+      const pts = getRoutePointsForCity(dst);
       if (dropSel) {
-        const pts = getRoutePointsForCity(dst);
         dropSel.innerHTML = pts.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join('');
       }
+      pts.forEach(pt => {
+        if (pt && !adminDraftDropSpots.includes(pt)) adminDraftDropSpots.push(pt);
+      });
     }
     updateAdminViaPreview();
+    refreshDraftSpotContainers();
   };
 
   function renderAdminRidesView() {
@@ -1912,6 +2146,7 @@
     const defaultDst = 'Pune (Shivajinagar)';
     const srcPoints = getRoutePointsForCity(defaultSrc);
     const dstPoints = getRoutePointsForCity(defaultDst);
+    ensureDraftSpotsSeeded(defaultSrc, defaultDst);
 
     return `
       <div class="space-y-6">
@@ -1988,16 +2223,17 @@
                 class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
             </div>
 
-            <!-- Via Points (Intermediate Stops for Alternate Routes) -->
-            <div class="sm:col-span-2 lg:col-span-3 p-3.5 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-2.5">
+            <!-- Via Points (Cities on the Way) -->
+            <div class="sm:col-span-2 lg:col-span-3 p-4 rounded-2xl bg-blue-50/60 border border-blue-200 space-y-3">
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <label class="block text-xs font-bold text-brand-blueDeep">
-                  <i class="fa-solid fa-road text-brand-blue mr-1"></i>Via Points / Route Stops (Optional)
+                  <i class="fa-solid fa-road text-brand-blue mr-1"></i>Cities Coming on Our Way (Via Cities)
                 </label>
                 <span id="adm-via-route-preview" class="text-[11px] font-bold text-brand-blue">
                   ${escapeHtml([defaultSrc, ...adminDraftViaPoints, defaultDst].join(' → '))}
                 </span>
               </div>
+
               <div class="flex flex-wrap gap-1.5">
                 ${(state.backendConfig.popularCities || []).map(c => {
                   const active = adminDraftViaPoints.includes(c);
@@ -2005,15 +2241,87 @@
                     <button type="button" data-via-chip="${escapeHtml(c)}" onclick="toggleAdminViaPoint('${escapeHtml(c)}')"
                       class="${active
                         ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-brand-blue text-white border border-brand-blue shadow-sm transition'
-                        : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-50 hover:bg-blue-50 text-slate-700 border border-blue-200 transition'}">
+                        : 'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white hover:bg-blue-50 text-slate-700 border border-blue-200 transition'}">
                       ${escapeHtml(c)}
                     </button>
                   `;
                 }).join('')}
               </div>
-              <input id="adm-ride-via-custom" type="text" oninput="updateAdminViaPreview()"
-                placeholder="Or add custom via stops (comma-separated, e.g. Loni, Shirur)"
-                class="w-full px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900 placeholder-slate-400">
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <select id="adm-via-city-select" onchange="addAdminViaCityFromSelect(this)"
+                  class="w-full px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900">
+                  ${renderMaharashtraCityOptions('', '+ Add any Maharashtra city on the way...')}
+                </select>
+                <input id="adm-ride-via-custom" type="text" oninput="updateAdminViaPreview(); refreshDraftSpotContainers();"
+                  placeholder="Or custom stops (comma-separated, e.g. Loni, Shirur)"
+                  class="w-full px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900 placeholder-slate-400">
+              </div>
+
+              <div id="adm-selected-via-chips" class="flex flex-wrap items-center gap-1.5">
+                ${adminDraftViaPoints.length
+                  ? adminDraftViaPoints.map((c, idx) => `
+                      <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-brand-greenLight border border-emerald-300 text-lime-900 text-[11px] font-bold">
+                        <span>${idx + 1}. ${escapeHtml(c)}</span>
+                        <button type="button" onclick="toggleAdminViaPoint('${escapeHtml(c)}')" class="hover:text-rose-700 ml-0.5">&times;</button>
+                      </span>
+                    `).join('')
+                  : '<span class="text-[11px] text-slate-500">No intermediate cities added yet.</span>'}
+              </div>
+            </div>
+
+            <!-- Pickup & Drop Spots Considered for This Ride -->
+            <div class="sm:col-span-2 lg:col-span-3 p-4 rounded-2xl bg-slate-50 border border-blue-200 space-y-3">
+              <div>
+                <div class="text-xs font-bold text-brand-blueDeep">
+                  <i class="fa-solid fa-location-dot text-emerald-600 mr-1"></i>Pickup &amp; Drop Spots Considered for This Ride
+                </div>
+                <p class="text-[11px] text-slate-600">Select which spots from Source, Via cities, and Destination passengers can pick during booking.</p>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+                <!-- Pickup Spots -->
+                <div class="p-3 rounded-xl bg-white border border-blue-200 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-brand-blue">Pickup Spots <span id="adm-pickup-spots-count" class="text-[11px] font-semibold text-slate-500">(${adminDraftPickupSpots.length} selected)</span></span>
+                    <div class="flex items-center gap-2 text-[11px] font-bold">
+                      <button type="button" onclick="setAllAdminRideSpots('pickup', true)" class="text-brand-blue hover:underline">All</button>
+                      <button type="button" onclick="setAllAdminRideSpots('pickup', false)" class="text-slate-500 hover:underline">Clear</button>
+                    </div>
+                  </div>
+                  <div id="adm-pickup-spots-wrap" class="flex flex-wrap gap-1.5">
+                    ${renderDraftSpotChipsHtml('pickup')}
+                  </div>
+                  <div class="flex gap-1.5 pt-1">
+                    <input id="adm-custom-pickup-spot" type="text" placeholder="Add custom pickup spot..."
+                      onkeydown="if (event.key === 'Enter') { event.preventDefault(); addAdminCustomSpot('pickup'); }"
+                      class="flex-1 px-3 py-1.5 rounded-lg bg-slate-50 border border-blue-200 text-xs text-slate-900">
+                    <button type="button" onclick="addAdminCustomSpot('pickup')"
+                      class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold text-brand-blue">Add</button>
+                  </div>
+                </div>
+
+                <!-- Drop Spots -->
+                <div class="p-3 rounded-xl bg-white border border-blue-200 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-lime-900">Drop Spots <span id="adm-drop-spots-count" class="text-[11px] font-semibold text-slate-500">(${adminDraftDropSpots.length} selected)</span></span>
+                    <div class="flex items-center gap-2 text-[11px] font-bold">
+                      <button type="button" onclick="setAllAdminRideSpots('drop', true)" class="text-brand-blue hover:underline">All</button>
+                      <button type="button" onclick="setAllAdminRideSpots('drop', false)" class="text-slate-500 hover:underline">Clear</button>
+                    </div>
+                  </div>
+                  <div id="adm-drop-spots-wrap" class="flex flex-wrap gap-1.5">
+                    ${renderDraftSpotChipsHtml('drop')}
+                  </div>
+                  <div class="flex gap-1.5 pt-1">
+                    <input id="adm-custom-drop-spot" type="text" placeholder="Add custom drop spot..."
+                      onkeydown="if (event.key === 'Enter') { event.preventDefault(); addAdminCustomSpot('drop'); }"
+                      class="flex-1 px-3 py-1.5 rounded-lg bg-slate-50 border border-blue-200 text-xs text-slate-900">
+                    <button type="button" onclick="addAdminCustomSpot('drop')"
+                      class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold text-brand-blue">Add</button>
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div class="sm:col-span-2 lg:col-span-3 flex items-center justify-between gap-3 pt-1">
@@ -2053,6 +2361,12 @@
                           <i class="fa-solid fa-location-dot mr-1"></i>${escapeHtml(ride.pickupPoint || ride.source)} → ${escapeHtml(ride.dropPoint || ride.destination)}
                         </div>
                       ` : ''}
+                      ${(Array.isArray(ride.pickupSpots) && ride.pickupSpots.length > 0) || (Array.isArray(ride.dropSpots) && ride.dropSpots.length > 0) ? `
+                        <div class="text-[11px] text-slate-600 mt-0.5 space-y-0.5">
+                          ${Array.isArray(ride.pickupSpots) && ride.pickupSpots.length > 0 ? `<div><strong>Pickup spots (${ride.pickupSpots.length}):</strong> ${escapeHtml(ride.pickupSpots.join(', '))}</div>` : ''}
+                          ${Array.isArray(ride.dropSpots) && ride.dropSpots.length > 0 ? `<div><strong>Drop spots (${ride.dropSpots.length}):</strong> ${escapeHtml(ride.dropSpots.join(', '))}</div>` : ''}
+                        </div>
+                      ` : ''}
                       <div class="text-xs text-slate-600">${escapeHtml(ride.vehicleName)} • ${ride.capacity} Seats • ${Store.formatCurrency(ride.pricePerSeat)}/seat</div>
                     </div>
                     <button type="button" onclick="handleAdminDeleteRide('${ride.id}')" title="Delete Ride"
@@ -2084,14 +2398,14 @@
   window.handleAdminCreateRide = function (e) {
     e.preventDefault();
     const user = getCurrentUser();
-    const customVia = (document.getElementById('adm-ride-via-custom')?.value || '')
-      .split(',')
-      .map(s => s.trim())
-      .filter(Boolean);
-    const viaPoints = [...adminDraftViaPoints];
-    customVia.forEach(c => {
-      if (!viaPoints.some(x => x.toLowerCase() === c.toLowerCase())) viaPoints.push(c);
-    });
+    const viaPoints = getMergedDraftViaCities();
+    const primaryPickup = document.getElementById('adm-ride-pickup')?.value || '';
+    const primaryDrop = document.getElementById('adm-ride-drop')?.value || '';
+    const pickupSpots = [...adminDraftPickupSpots];
+    if (primaryPickup && !pickupSpots.includes(primaryPickup)) pickupSpots.unshift(primaryPickup);
+    const dropSpots = [...adminDraftDropSpots];
+    if (primaryDrop && !dropSpots.includes(primaryDrop)) dropSpots.unshift(primaryDrop);
+
     const newRide = {
       id: Store.generateId('ride'),
       adminId: user.id,
@@ -2099,9 +2413,11 @@
       departureTime: document.getElementById('adm-ride-time').value,
       source: document.getElementById('adm-ride-src').value.trim(),
       destination: document.getElementById('adm-ride-dst').value.trim(),
-      pickupPoint: document.getElementById('adm-ride-pickup')?.value || '',
-      dropPoint: document.getElementById('adm-ride-drop')?.value || '',
+      pickupPoint: primaryPickup || pickupSpots[0] || '',
+      dropPoint: primaryDrop || dropSpots[0] || '',
       viaPoints,
+      pickupSpots,
+      dropSpots,
       vehicleName: document.getElementById('adm-ride-vehicle').value.trim(),
       capacity: Math.max(1, Number(document.getElementById('adm-ride-cap').value || 4)),
       pricePerSeat: Math.max(50, Number(document.getElementById('adm-ride-price').value || 550)),
@@ -2110,6 +2426,11 @@
     };
     state.rides.unshift(newRide);
     adminDraftViaPoints = [];
+    adminDraftPickupSpots = [];
+    adminDraftDropSpots = [];
+    adminCustomPickupSpots = [];
+    adminCustomDropSpots = [];
+    adminDraftSpotsSeeded = false;
     showToast(`Ride ${newRide.source} → ${newRide.destination} published!`, 'success');
     saveAndRender();
   };
@@ -2225,6 +2546,12 @@
           </div>
         ` : ''}
 
+        ${b.status === 'rejected' && b.adminNote ? `
+          <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+            <i class="fa-solid fa-circle-exclamation mr-1 text-rose-600"></i><strong>${escapeHtml(b.adminNote)}</strong>
+          </div>
+        ` : ''}
+
         <!-- Admin Decision Actions -->
         <div class="flex flex-wrap gap-2 pt-2 border-t border-blue-200">
           ${b.status !== 'approved' && b.status !== 'completed' ? `
@@ -2238,7 +2565,7 @@
             <i class="fa-solid fa-share-nodes mr-1"></i>${vendor ? 'Reassign Vendor' : 'Share to Vendor'}
           </button>
           ${b.status !== 'rejected' ? `
-            <button type="button" onclick="adminUpdateSeatStatus('${b.id}', 'rejected')"
+            <button type="button" onclick="openRejectModal('seat', '${b.id}')"
               class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold">
               <i class="fa-solid fa-xmark mr-1"></i>Reject
             </button>
@@ -2248,7 +2575,11 @@
     `;
   }
 
-  window.adminUpdateSeatStatus = function (bookingId, newStatus) {
+  window.adminUpdateSeatStatus = function (bookingId, newStatus, rejectionNote = '') {
+    if (newStatus === 'rejected' && !String(rejectionNote || '').trim()) {
+      openRejectModal('seat', bookingId);
+      return;
+    }
     const bk = state.seatBookings.find(b => b.id === bookingId);
     if (!bk) return;
     bk.status = newStatus;
@@ -2257,7 +2588,7 @@
       bk.vendorStatus = null;
       bk.adminNote = 'Approved by Admin after passenger clarification.';
     } else if (newStatus === 'rejected') {
-      bk.adminNote = 'Rejected by Admin.';
+      bk.adminNote = String(rejectionNote).trim();
     }
     showToast(`Booking ${bookingId} marked as ${newStatus}.`, 'success');
     saveAndRender();
@@ -2361,13 +2692,19 @@
           Probable Range: <strong class="text-lime-900">${Store.formatCurrency(p.probableMin)} – ${Store.formatCurrency(p.probableMax)}</strong> • Final: <strong class="text-brand-blue">${Store.formatCurrency(p.finalAmount)}</strong>
         </div>
 
+        ${p.status === 'rejected' && p.adminNote ? `
+          <div class="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+            <i class="fa-solid fa-circle-exclamation mr-1 text-rose-600"></i><strong>${escapeHtml(p.adminNote)}</strong>
+          </div>
+        ` : ''}
+
         <div class="flex flex-wrap gap-2 pt-2 border-t border-blue-200">
           <a href="tel:${escapeHtml(p.senderPhone)}" class="px-3 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-brand-blue text-xs font-bold">
             <i class="fa-solid fa-phone mr-1"></i>Call Sender
           </a>
           ${p.status === 'pending' ? `
             <button type="button" onclick="adminUpdateParcelStatus('${p.id}', 'approved')" class="px-3 py-1.5 rounded-lg bg-brand-blue text-white text-xs font-bold">Approve</button>
-            <button type="button" onclick="adminUpdateParcelStatus('${p.id}', 'rejected')" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold">Reject</button>
+            <button type="button" onclick="openRejectModal('parcel', '${p.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">Reject</button>
           ` : ''}
           ${p.status === 'approved' ? `
             <button type="button" onclick="adminUpdateParcelStatus('${p.id}', 'in_transit')" class="px-3 py-1.5 rounded-lg btn-cab-green text-xs font-black">Mark In-Transit</button>
@@ -2380,112 +2717,954 @@
     `;
   }
 
-  window.adminUpdateParcelStatus = function (parcelId, status) {
+  window.adminUpdateParcelStatus = function (parcelId, status, rejectionNote = '') {
+    if (status === 'rejected' && !String(rejectionNote || '').trim()) {
+      openRejectModal('parcel', parcelId);
+      return;
+    }
     const pcl = state.parcelBookings.find(p => p.id === parcelId);
     if (!pcl) return;
     pcl.status = status;
+    if (status === 'rejected') {
+      pcl.adminNote = String(rejectionNote).trim();
+    } else if (status === 'approved' && (!pcl.adminNote || pcl.adminNote.startsWith('Parcel request raised'))) {
+      pcl.adminNote = 'Approved by Admin.';
+    }
     showToast(`Parcel ${parcelId} updated to ${status.replace('_', ' ')}.`, 'success');
     saveAndRender();
   };
 
-  // --- Admin Backend Rules & Parcel Pricing Configurator ---
-  function renderAdminRulesView() {
-    return `
-      <div class="space-y-6">
+  window.openRejectModal = function (kind, itemId) {
+    const isParcel = kind === 'parcel';
+    const item = isParcel
+      ? state.parcelBookings.find(p => p.id === itemId)
+      : state.seatBookings.find(b => b.id === itemId);
+    if (!item) return;
+
+    const ride = state.rides.find(r => r.id === item.rideId);
+    const cfgReasons = state.backendConfig && Array.isArray(state.backendConfig.rejectionReasons)
+      ? state.backendConfig.rejectionReasons.map(r => String(r || '').trim()).filter(Boolean)
+      : [];
+    const reasons = cfgReasons.length
+      ? cfgReasons
+      : (Array.isArray(Store.REJECTION_REASONS) && Store.REJECTION_REASONS.length
+        ? Store.REJECTION_REASONS
+        : ['Passenger Not Reachable', 'Duplicate Booking', 'Travel Plan Cancelled', 'Seats / Cab Unavailable', 'Pickup Point Out of Route', 'Other']);
+
+    const subtitle = isParcel
+      ? `${escapeHtml(item.senderName)} • ${escapeHtml(item.parcelType)} (${escapeHtml(item.source)} → ${escapeHtml(item.destination)})`
+      : `${escapeHtml(item.passengerName)} • ${item.seats} Seat${item.seats > 1 ? 's' : ''}${ride ? ` (${escapeHtml(ride.source)} → ${escapeHtml(ride.destination)})` : ''}`;
+
+    const modalRoot = document.getElementById('modal-root');
+    const modalCard = document.getElementById('modal-card');
+    modalRoot.classList.remove('hidden');
+    modalRoot.classList.add('flex');
+
+    modalCard.innerHTML = `
+      <div class="flex items-start justify-between gap-2 mb-4">
         <div>
-          <h1 class="font-display font-black text-2xl text-brand-blueDeep">Backend Rules &amp; Parcel Rate Matrix</h1>
-          <p class="text-xs text-slate-600">Changes saved here update the live rules and probable parcel rates shown to passengers during booking confirmation.</p>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-rose-700">Admin Decision Required</span>
+          <h3 class="font-display font-bold text-xl text-brand-blueDeep">Reject ${isParcel ? 'Parcel' : 'Booking'} ${escapeHtml(item.id)}</h3>
+          <p class="text-xs text-slate-600 mt-0.5">${subtitle}</p>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-blue-50 hover:bg-blue-100 text-brand-blueDeep flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitRejectBooking(event, '${escapeHtml(kind)}', '${escapeHtml(itemId)}')" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">
+            Reason for Rejection <span class="text-rose-600">*</span>
+          </label>
+          <select id="reject-reason-select" required onchange="toggleCustomRejectReason()"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+            <option value="">Select rejection reason...</option>
+            ${reasons.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('')}
+          </select>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="glass-panel-dark rounded-3xl p-5 space-y-3">
-            <h2 class="font-display font-bold text-base text-brand-blue">Passenger Seat Booking Rules (1 per line)</h2>
-            <textarea id="cfg-booking-rules" rows="7"
-              class="w-full p-3.5 rounded-xl bg-slate-50 border border-blue-200 text-xs text-slate-900 leading-relaxed">${escapeHtml(state.backendConfig.bookingRules.join('\n'))}</textarea>
-          </div>
-
-          <div class="glass-panel-dark rounded-3xl p-5 space-y-3">
-            <h2 class="font-display font-bold text-base text-lime-900">Passenger Parcel Rules (1 per line)</h2>
-            <textarea id="cfg-parcel-rules" rows="7"
-              class="w-full p-3.5 rounded-xl bg-slate-50 border border-emerald-300 text-xs text-slate-900 leading-relaxed">${escapeHtml(state.backendConfig.parcelRules.join('\n'))}</textarea>
-          </div>
+        <div>
+          <label id="reject-note-label" class="block text-xs font-semibold text-slate-700 mb-1">
+            Additional Note (Optional)
+          </label>
+          <textarea id="reject-reason-note" rows="2" placeholder="Optional details shown to passenger..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900 placeholder-slate-400"></textarea>
         </div>
 
-        <div class="glass-panel-dark rounded-3xl p-5 space-y-4">
-          <h2 class="font-display font-bold text-base text-brand-blueDeep">Parcel Weight Probable Rate Ranges (₹)</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${state.backendConfig.parcelWeights.map(w => `
-              <div class="p-3.5 rounded-xl bg-blue-50/50 border border-blue-200 space-y-2">
-                <div class="text-xs font-bold text-brand-blueDeep">${escapeHtml(w.label)}</div>
-                <div class="grid grid-cols-2 gap-2">
+        <div id="reject-reason-error" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium"></div>
+
+        <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
+          <button type="button" onclick="closeModal()"
+            class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold text-brand-blue text-center">
+            Cancel
+          </button>
+          <button type="submit"
+            class="w-full sm:flex-1 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs uppercase tracking-wider transition inline-flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-ban"></i>
+            <span>Confirm Rejection</span>
+          </button>
+        </div>
+      </form>
+    `;
+  };
+
+  window.toggleCustomRejectReason = function () {
+    const sel = document.getElementById('reject-reason-select');
+    const noteEl = document.getElementById('reject-reason-note');
+    const labelEl = document.getElementById('reject-note-label');
+    if (!sel || !noteEl || !labelEl) return;
+    const isOther = sel.value === 'Other';
+    noteEl.required = isOther;
+    noteEl.placeholder = isOther ? 'Please enter the custom rejection reason...' : 'Optional details shown to passenger...';
+    labelEl.innerHTML = isOther
+      ? 'Custom Reason <span class="text-rose-600">*</span>'
+      : 'Additional Note (Optional)';
+  };
+
+  window.submitRejectBooking = function (e, kind, itemId) {
+    e.preventDefault();
+    const sel = document.getElementById('reject-reason-select');
+    const noteEl = document.getElementById('reject-reason-note');
+    const errEl = document.getElementById('reject-reason-error');
+    const reason = (sel?.value || '').trim();
+    const extra = (noteEl?.value || '').trim();
+
+    if (!reason) {
+      if (errEl) {
+        errEl.textContent = 'Please select a reason for rejection.';
+        errEl.classList.remove('hidden');
+      }
+      return;
+    }
+    if (reason === 'Other' && !extra) {
+      if (errEl) {
+        errEl.textContent = 'Please enter a custom reason when "Other" is selected.';
+        errEl.classList.remove('hidden');
+      }
+      noteEl?.focus();
+      return;
+    }
+
+    const formattedReason = reason === 'Other'
+      ? `Rejected: ${extra}`
+      : (extra ? `Rejected: ${reason} — ${extra}` : `Rejected: ${reason}`);
+
+    closeModal();
+    if (kind === 'parcel') {
+      adminUpdateParcelStatus(itemId, 'rejected', formattedReason);
+    } else {
+      adminUpdateSeatStatus(itemId, 'rejected', formattedReason);
+    }
+  };
+
+  // --- Admin Backend Rules & Parcel Pricing Configurator ---
+  let adminRulesTab = null; // null (vertical row menu) | 'booking' | 'parcel' | 'rejections' | 'rates' | 'points' | 'version'
+  let adminRulesEditCtx = null;  // { section, key, subKey? }
+
+  function getRuleArrayBySection(section) {
+    if (section === 'bookingRules') {
+      if (!Array.isArray(state.backendConfig.bookingRules)) state.backendConfig.bookingRules = [];
+      return state.backendConfig.bookingRules;
+    }
+    if (section === 'parcelRules') {
+      if (!Array.isArray(state.backendConfig.parcelRules)) state.backendConfig.parcelRules = [];
+      return state.backendConfig.parcelRules;
+    }
+    if (section === 'rejectionReasons') {
+      if (!Array.isArray(state.backendConfig.rejectionReasons) || state.backendConfig.rejectionReasons.length === 0) {
+        state.backendConfig.rejectionReasons = [...(Store.REJECTION_REASONS || ['Passenger Not Reachable', 'Duplicate Booking', 'Travel Plan Cancelled', 'Other'])];
+      }
+      return state.backendConfig.rejectionReasons;
+    }
+    return [];
+  }
+
+  function renderStructuredListSection({ section, title, subtitle, accentClass, placeholder, allowMandatory = false, minItems = 0 }) {
+    const items = getRuleArrayBySection(section);
+    return `
+      <div class="futuristic-card rounded-3xl p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="font-display font-bold text-base ${accentClass}">${title}</h2>
+            <p class="text-[11px] text-slate-600">${subtitle}</p>
+          </div>
+          <span class="self-start sm:self-auto px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-bold text-brand-blue">
+            ${items.length} Item${items.length === 1 ? '' : 's'}
+          </span>
+        </div>
+
+        <form onsubmit="addConfigListItem(event, '${section}', ${allowMandatory})" class="space-y-2 p-3.5 rounded-2xl bg-slate-50 border border-blue-200">
+          <div class="flex flex-col sm:flex-row gap-2">
+            <div class="flex-1">
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">
+                New Item <span class="text-rose-600">* (Required)</span>
+              </label>
+              <input id="add-input-${section}" type="text" required placeholder="${escapeHtml(placeholder)}"
+                class="w-full px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900 placeholder-slate-400">
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full sm:w-auto px-4 py-2 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider whitespace-nowrap">
+                <i class="fa-solid fa-plus mr-1 text-brand-greenLight"></i>Add
+              </button>
+            </div>
+          </div>
+          ${allowMandatory ? `
+            <label class="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+              <input id="add-req-${section}" type="checkbox" class="accent-blue-600 w-3.5 h-3.5">
+              <span>Mark as <strong>Mandatory / Required</strong> rule (shows Required badge to passengers)</span>
+            </label>
+          ` : ''}
+        </form>
+
+        <div class="space-y-2">
+          ${items.length === 0 ? `
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500 text-center">
+              No items configured yet. Use the required field above to add one.
+            </div>
+          ` : items.map((rawVal, idx) => {
+            const text = String(rawVal || '');
+            const isMandatory = allowMandatory && /^\[required\]\s*/i.test(text);
+            const cleanDisplay = isMandatory ? text.replace(/^\[required\]\s*/i, '') : text;
+            const isEditing = adminRulesEditCtx && adminRulesEditCtx.section === section && adminRulesEditCtx.key === idx;
+
+            if (isEditing) {
+              return `
+                <form onsubmit="saveEditedListItem(event, '${section}', ${idx}, ${allowMandatory})"
+                  class="p-3 rounded-2xl bg-blue-50/80 border-2 border-brand-blue space-y-2.5">
                   <div>
-                    <label class="text-[10px] text-slate-600">Min ₹</label>
-                    <input type="number" id="w-min-${w.id}" value="${w.minPrice}" class="w-full px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs text-slate-900">
+                    <label class="block text-[11px] font-semibold text-brand-blueDeep mb-1">
+                      Edit Item #${idx + 1} <span class="text-rose-600">* (Required)</span>
+                    </label>
+                    <input id="edit-input-${section}-${idx}" type="text" required value="${escapeHtml(cleanDisplay)}"
+                      class="w-full px-3.5 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900">
                   </div>
-                  <div>
-                    <label class="text-[10px] text-slate-600">Max ₹</label>
-                    <input type="number" id="w-max-${w.id}" value="${w.maxPrice}" class="w-full px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs text-slate-900">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    ${allowMandatory ? `
+                      <label class="inline-flex items-center gap-2 text-[11px] font-semibold text-slate-700 cursor-pointer">
+                        <input id="edit-req-${section}-${idx}" type="checkbox" ${isMandatory ? 'checked' : ''} class="accent-blue-600 w-3.5 h-3.5">
+                        <span>Mandatory / Required rule</span>
+                      </label>
+                    ` : '<span></span>'}
+                    <div class="flex items-center gap-2">
+                      <button type="button" onclick="cancelRuleItemEdit()"
+                        class="px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs font-bold text-slate-600 hover:text-brand-blue">
+                        Cancel
+                      </button>
+                      <button type="submit"
+                        class="px-3.5 py-1.5 rounded-lg btn-bio-electric text-xs font-bold">
+                        Save
+                      </button>
+                    </div>
+                  </div>
+                </form>
+              `;
+            }
+
+            return `
+              <div class="p-3 rounded-2xl bg-white border border-blue-100 hover:border-blue-300 flex items-start justify-between gap-3 transition">
+                <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                  <span class="w-6 h-6 rounded-lg bg-blue-50 text-brand-blue text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                  <div class="min-w-0 flex-1">
+                    ${isMandatory ? '<span class="inline-block mb-1 mr-1.5 px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 text-[10px] font-black uppercase">Required</span>' : ''}
+                    <span class="text-xs text-slate-800 leading-relaxed break-words">${escapeHtml(cleanDisplay)}</span>
                   </div>
                 </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="startRuleItemEdit('${section}', ${idx})" title="Edit"
+                    class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-blue flex items-center justify-center text-xs transition">
+                    <i class="fa-solid fa-pen"></i>
+                  </button>
+                  <button type="button" onclick="deleteConfigListItem('${section}', ${idx}, ${minItems})" title="Delete"
+                    class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs transition">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
               </div>
-            `).join('')}
-          </div>
-
-          <div class="pt-3 border-t border-blue-100 space-y-2">
-            <h2 class="font-display font-bold text-base text-brand-blueDeep">Predefined Pickup &amp; Drop Points Per City (DB)</h2>
-            <p class="text-[11px] text-slate-600">Format: <code>City Name: Point 1, Point 2, Point 3</code> (1 city per line). Shown as dropdown options when posting or booking rides.</p>
-            <textarea id="cfg-route-points" rows="6"
-              class="w-full p-3.5 rounded-xl bg-slate-50 border border-blue-200 text-xs font-mono text-slate-900 leading-relaxed">${escapeHtml(
-                Object.entries(state.backendConfig.routePoints || {})
-                  .map(([city, pts]) => `${city}: ${(pts || []).join(', ')}`)
-                  .join('\n')
-              )}</textarea>
-          </div>
-
-          <button type="button" onclick="saveBackendRules()" class="px-6 py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
-            <i class="fa-solid fa-cloud-arrow-up mr-1.5 text-brand-greenLight"></i> Save &amp; Publish Rules to App
-          </button>
+            `;
+          }).join('')}
         </div>
       </div>
     `;
   }
 
-  window.saveBackendRules = function () {
-    const bkLines = document.getElementById('cfg-booking-rules').value.split('\n').map(s => s.trim()).filter(Boolean);
-    const pclLines = document.getElementById('cfg-parcel-rules').value.split('\n').map(s => s.trim()).filter(Boolean);
-    state.backendConfig.bookingRules = bkLines;
-    state.backendConfig.parcelRules = pclLines;
+  window.switchAdminRulesTab = function (tabId) {
+    adminRulesTab = tabId || null;
+    adminRulesEditCtx = null;
+    renderApp();
+    const scrollArea = document.getElementById('app-scroll-area');
+    if (scrollArea) scrollArea.scrollTop = 0;
+  };
 
-    state.backendConfig.parcelWeights.forEach(w => {
-      const minVal = Number(document.getElementById(`w-min-${w.id}`)?.value || w.minPrice);
-      const maxVal = Number(document.getElementById(`w-max-${w.id}`)?.value || w.maxPrice);
-      w.minPrice = minVal;
-      w.maxPrice = Math.max(minVal, maxVal);
-    });
-
-    const routeLines = (document.getElementById('cfg-route-points')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
-    if (routeLines.length > 0) {
-      const nextPoints = {};
-      const nextCities = [];
-      routeLines.forEach(line => {
-        const colonIdx = line.indexOf(':');
-        if (colonIdx <= 0) return;
-        const city = line.slice(0, colonIdx).trim();
-        const pts = line.slice(colonIdx + 1).split(',').map(p => p.trim()).filter(Boolean);
-        if (city && pts.length > 0) {
-          nextPoints[city] = pts;
-          nextCities.push(city);
-        }
-      });
-      if (Object.keys(nextPoints).length > 0) {
-        state.backendConfig.routePoints = nextPoints;
-        state.backendConfig.popularCities = nextCities;
+  window.startRuleItemEdit = function (section, key, subKey = null) {
+    adminRulesEditCtx = { section, key, subKey };
+    renderApp();
+    setTimeout(() => {
+      const targetId = subKey !== null && subKey !== undefined
+        ? `edit-input-${section}-${key}-${subKey}`
+        : `edit-input-${section}-${key}`;
+      const el = document.getElementById(targetId);
+      if (el) {
+        el.focus();
+        if (typeof el.select === 'function') el.select();
       }
-    }
+    }, 10);
+  };
 
-    showToast('Live backend rules & parcel rates updated!', 'success');
+  window.cancelRuleItemEdit = function () {
+    adminRulesEditCtx = null;
+    renderApp();
+  };
+
+  window.addConfigListItem = function (e, section, allowMandatory = false) {
+    e.preventDefault();
+    const input = document.getElementById(`add-input-${section}`);
+    const reqBox = allowMandatory ? document.getElementById(`add-req-${section}`) : null;
+    const raw = (input?.value || '').trim();
+    if (!raw) {
+      showToast('This field is required.', 'error');
+      input?.focus();
+      return;
+    }
+    const items = getRuleArrayBySection(section);
+    const val = allowMandatory && reqBox?.checked ? `[Required] ${raw.replace(/^\[required\]\s*/i, '')}` : raw;
+    if (items.some(x => String(x).trim().toLowerCase() === val.toLowerCase())) {
+      showToast('This item already exists.', 'info');
+      return;
+    }
+    items.push(val);
+    adminRulesEditCtx = null;
+    showToast('Item added & published!', 'success');
     saveAndRender();
   };
+
+  window.saveEditedListItem = function (e, section, idx, allowMandatory = false) {
+    e.preventDefault();
+    const input = document.getElementById(`edit-input-${section}-${idx}`);
+    const reqBox = allowMandatory ? document.getElementById(`edit-req-${section}-${idx}`) : null;
+    const raw = (input?.value || '').trim();
+    if (!raw) {
+      showToast('Item text is required.', 'error');
+      input?.focus();
+      return;
+    }
+    const items = getRuleArrayBySection(section);
+    if (idx < 0 || idx >= items.length) return;
+    items[idx] = allowMandatory && reqBox?.checked ? `[Required] ${raw.replace(/^\[required\]\s*/i, '')}` : raw;
+    adminRulesEditCtx = null;
+    showToast('Item updated & published!', 'success');
+    saveAndRender();
+  };
+
+  window.deleteConfigListItem = function (section, idx, minItems = 0) {
+    const items = getRuleArrayBySection(section);
+    if (items.length <= minItems) {
+      showToast(`At least ${minItems} item must remain configured.`, 'error');
+      return;
+    }
+    items.splice(idx, 1);
+    adminRulesEditCtx = null;
+    showToast('Item removed.', 'info');
+    saveAndRender();
+  };
+
+  window.addParcelWeightRate = function (e) {
+    e.preventDefault();
+    const label = (document.getElementById('add-weight-label')?.value || '').trim();
+    const minPrice = Number(document.getElementById('add-weight-min')?.value || 0);
+    const maxPrice = Number(document.getElementById('add-weight-max')?.value || 0);
+    if (!label || minPrice <= 0) {
+      showToast('Weight label and valid Min ₹ are required.', 'error');
+      return;
+    }
+    if (!Array.isArray(state.backendConfig.parcelWeights)) state.backendConfig.parcelWeights = [];
+    state.backendConfig.parcelWeights.push({
+      id: Store.generateId('w'),
+      label,
+      minPrice,
+      maxPrice: Math.max(minPrice, maxPrice)
+    });
+    adminRulesEditCtx = null;
+    showToast('Parcel weight rate added!', 'success');
+    saveAndRender();
+  };
+
+  window.saveEditedWeightRate = function (e, idx) {
+    e.preventDefault();
+    const w = (state.backendConfig.parcelWeights || [])[idx];
+    if (!w) return;
+    const label = (document.getElementById(`edit-input-parcelWeight-${idx}`)?.value || '').trim();
+    const minPrice = Number(document.getElementById(`edit-wmin-parcelWeight-${idx}`)?.value || 0);
+    const maxPrice = Number(document.getElementById(`edit-wmax-parcelWeight-${idx}`)?.value || 0);
+    if (!label || minPrice <= 0) {
+      showToast('Weight label and valid Min ₹ are required.', 'error');
+      return;
+    }
+    w.label = label;
+    w.minPrice = minPrice;
+    w.maxPrice = Math.max(minPrice, maxPrice);
+    adminRulesEditCtx = null;
+    showToast('Parcel rate updated!', 'success');
+    saveAndRender();
+  };
+
+  window.deleteParcelWeightRate = function (idx) {
+    if (!Array.isArray(state.backendConfig.parcelWeights) || state.backendConfig.parcelWeights.length <= 1) {
+      showToast('At least 1 parcel weight tier must remain.', 'error');
+      return;
+    }
+    state.backendConfig.parcelWeights.splice(idx, 1);
+    adminRulesEditCtx = null;
+    showToast('Weight tier deleted.', 'info');
+    saveAndRender();
+  };
+
+  function syncPopularCitiesFromRoutePoints() {
+    const cities = Object.keys(state.backendConfig.routePoints || {});
+    if (cities.length > 0) state.backendConfig.popularCities = cities;
+  }
+
+  window.addRoutePointSpot = function (e, forcedCity = null) {
+    e.preventDefault();
+    const cityInput = forcedCity ? null : document.getElementById('add-route-city');
+    const spotInput = document.getElementById(forcedCity ? `add-spot-for-${forcedCity}` : 'add-route-spot');
+    const city = (forcedCity || cityInput?.value || '').trim();
+    const spot = (spotInput?.value || '').trim();
+    if (!city || !spot) {
+      showToast('Both City and Spot Name are required.', 'error');
+      return;
+    }
+    if (!state.backendConfig.routePoints) state.backendConfig.routePoints = {};
+    const existingKey = Object.keys(state.backendConfig.routePoints).find(k => k.toLowerCase() === city.toLowerCase()) || city;
+    if (!Array.isArray(state.backendConfig.routePoints[existingKey])) state.backendConfig.routePoints[existingKey] = [];
+    if (!state.backendConfig.routePoints[existingKey].some(p => p.toLowerCase() === spot.toLowerCase())) {
+      state.backendConfig.routePoints[existingKey].push(spot);
+    }
+    syncPopularCitiesFromRoutePoints();
+    adminRulesEditCtx = null;
+    showToast(`Added "${spot}" under ${existingKey}.`, 'success');
+    saveAndRender();
+  };
+
+  window.saveEditedRouteSpot = function (e, cityKey, spotIdx) {
+    e.preventDefault();
+    const input = document.getElementById(`edit-input-routeSpot-${cityKey}-${spotIdx}`);
+    const val = (input?.value || '').trim();
+    if (!val) {
+      showToast('Spot name is required.', 'error');
+      input?.focus();
+      return;
+    }
+    const arr = (state.backendConfig.routePoints || {})[cityKey];
+    if (!Array.isArray(arr) || spotIdx < 0 || spotIdx >= arr.length) return;
+    arr[spotIdx] = val;
+    adminRulesEditCtx = null;
+    showToast('Pickup/Drop spot updated!', 'success');
+    saveAndRender();
+  };
+
+  window.deleteRoutePointSpot = function (cityKey, spotIdx) {
+    const arr = (state.backendConfig.routePoints || {})[cityKey];
+    if (!Array.isArray(arr)) return;
+    arr.splice(spotIdx, 1);
+    if (arr.length === 0) {
+      delete state.backendConfig.routePoints[cityKey];
+    }
+    syncPopularCitiesFromRoutePoints();
+    adminRulesEditCtx = null;
+    showToast('Spot removed.', 'info');
+    saveAndRender();
+  };
+
+  window.deleteRouteCityGroup = function (cityKey) {
+    if (!state.backendConfig.routePoints) return;
+    if (Object.keys(state.backendConfig.routePoints).length <= 1) {
+      showToast('Keep at least one city in route points.', 'error');
+      return;
+    }
+    delete state.backendConfig.routePoints[cityKey];
+    syncPopularCitiesFromRoutePoints();
+    adminRulesEditCtx = null;
+    showToast(`Removed ${cityKey} route points.`, 'info');
+    saveAndRender();
+  };
+
+  window.saveAppVersionPolicy = function (e) {
+    e.preventDefault();
+    const currentUser = getCurrentUser();
+    if (!currentUser || currentUser.role !== 'superadmin') {
+      showToast('Only Super Admin can change app version policy.', 'error');
+      return;
+    }
+
+    const softEnabled = Boolean(document.getElementById('cfg-soft-enabled')?.checked);
+    const rawSoftCode = (document.getElementById('cfg-soft-code')?.value || '').trim();
+    const softCode = parseInt(rawSoftCode, 10);
+    const softMsg = (document.getElementById('cfg-soft-message')?.value || '').trim();
+
+    const forceEnabled = Boolean(document.getElementById('cfg-force-enabled')?.checked);
+    const rawForceCode = (document.getElementById('cfg-force-code')?.value || '').trim();
+    const forceCode = parseInt(rawForceCode, 10);
+    const forceMsg = (document.getElementById('cfg-force-message')?.value || '').trim();
+
+    const androidUrlInput = (document.getElementById('cfg-android-store-url')?.value || '').trim();
+    const iosUrlInput = (document.getElementById('cfg-ios-store-url')?.value || '').trim();
+
+    if (!/^\d+$/.test(rawSoftCode) || !Number.isFinite(softCode) || softCode < 1) {
+      showToast('Soft Update Version Code must be a positive integer (e.g. 30).', 'error');
+      return;
+    }
+    if (!/^\d+$/.test(rawForceCode) || !Number.isFinite(forceCode) || forceCode < 1) {
+      showToast('Force Update Version Code must be a positive integer (e.g. 25).', 'error');
+      return;
+    }
+
+    state.backendConfig.softUpdateEnabled = softEnabled;
+    state.backendConfig.softUpdateVersionCode = softCode;
+    state.backendConfig.forceUpdateEnabled = forceEnabled;
+    state.backendConfig.forceUpdateVersionCode = forceCode;
+    if (softMsg) state.backendConfig.softUpdateMessage = softMsg;
+    if (forceMsg) state.backendConfig.forceUpdateMessage = forceMsg;
+    state.backendConfig.versionCode = Math.max(softCode, forceCode);
+    state.backendConfig.updatePolicy = forceEnabled ? 'force' : (softEnabled ? 'soft' : 'none');
+    if (androidUrlInput) state.backendConfig.androidStoreUrl = androidUrlInput;
+    if (iosUrlInput) state.backendConfig.iosStoreUrl = iosUrlInput;
+    state.backendConfig.updateUrl = state.backendConfig.androidStoreUrl || state.backendConfig.iosStoreUrl;
+
+    if (softEnabled && forceEnabled && forceCode > softCode) {
+      showToast(`Saved! Note: Force Code (${forceCode}) overrides Soft Code (${softCode}) because checks use <= threshold.`, 'info');
+    } else {
+      showToast('App version & Soft/Force update settings saved!', 'success');
+    }
+    saveAndRender();
+  };
+
+  function renderAdminRulesView() {
+    const currentUser = getCurrentUser();
+    const isSuperAdmin = currentUser && currentUser.role === 'superadmin';
+
+    const bookingCount = (state.backendConfig.bookingRules || []).length;
+    const parcelCount = (state.backendConfig.parcelRules || []).length;
+    const rejCount = (Array.isArray(state.backendConfig.rejectionReasons) && state.backendConfig.rejectionReasons.length
+      ? state.backendConfig.rejectionReasons
+      : (Store.REJECTION_REASONS || [])).length;
+    const rateCount = (state.backendConfig.parcelWeights || []).length;
+    const cityCount = Object.keys(state.backendConfig.routePoints || {}).length;
+
+    const softEnabled = state.backendConfig.softUpdateEnabled !== undefined
+      ? Boolean(state.backendConfig.softUpdateEnabled)
+      : state.backendConfig.updatePolicy === 'soft';
+    const softCode = Number(state.backendConfig.softUpdateVersionCode || state.backendConfig.versionCode || Store.APP_META.versionCode || 30);
+    const forceEnabled = state.backendConfig.forceUpdateEnabled !== undefined
+      ? Boolean(state.backendConfig.forceUpdateEnabled)
+      : state.backendConfig.updatePolicy === 'force';
+    const forceCode = Number(state.backendConfig.forceUpdateVersionCode || 25);
+    const softMsg = state.backendConfig.softUpdateMessage || state.backendConfig.updateMessage || 'A new update of DailyCab is available. Tap OK to continue.';
+    const forceMsg = state.backendConfig.forceUpdateMessage || state.backendConfig.updateMessage || 'Please update the DailyCab application from the store to continue.';
+    const androidStoreUrl = state.backendConfig.androidStoreUrl || state.backendConfig.updateUrl || 'https://play.google.com/store/apps/details?id=in.co.dailycab';
+    const iosStoreUrl = state.backendConfig.iosStoreUrl || 'https://apps.apple.com/app/dailycab';
+
+    const versionBadgeParts = [];
+    if (forceEnabled) versionBadgeParts.push(`Force ≤ ${forceCode}`);
+    if (softEnabled) versionBadgeParts.push(`Soft ≤ ${softCode}`);
+    const versionBadge = versionBadgeParts.length ? versionBadgeParts.join(' • ') : 'Disabled';
+
+    const menuRows = [
+      {
+        id: 'booking',
+        label: 'Booking Rules',
+        desc: 'Passenger seat booking rules & mandatory checks',
+        badge: `${bookingCount} rule${bookingCount === 1 ? '' : 's'}`,
+        icon: 'fa-car-side',
+        iconBox: 'bg-blue-50 text-brand-blue'
+      },
+      {
+        id: 'parcel',
+        label: 'Parcel Rules',
+        desc: 'Parcel packaging, verification & transit rules',
+        badge: `${parcelCount} rule${parcelCount === 1 ? '' : 's'}`,
+        icon: 'fa-box-open',
+        iconBox: 'bg-emerald-50 text-emerald-700'
+      },
+      {
+        id: 'rejections',
+        label: 'Rejection Reasons',
+        desc: 'Reasons required when rejecting a ride or parcel',
+        badge: `${rejCount} reason${rejCount === 1 ? '' : 's'}`,
+        icon: 'fa-ban',
+        iconBox: 'bg-rose-50 text-rose-600'
+      },
+      {
+        id: 'rates',
+        label: 'Parcel Rates',
+        desc: 'Weight slabs & probable fare ranges',
+        badge: `${rateCount} tier${rateCount === 1 ? '' : 's'}`,
+        icon: 'fa-indian-rupee-sign',
+        iconBox: 'bg-amber-50 text-amber-700'
+      },
+      {
+        id: 'points',
+        label: 'Pickup & Drop Points',
+        desc: 'Predefined city boarding and drop-off spots',
+        badge: `${cityCount} cit${cityCount === 1 ? 'y' : 'ies'}`,
+        icon: 'fa-location-dot',
+        iconBox: 'bg-sky-50 text-sky-700'
+      }
+    ];
+    if (isSuperAdmin) {
+      menuRows.push({
+        id: 'version',
+        label: 'App Version',
+        desc: 'Soft update & force update version codes',
+        badge: versionBadge,
+        icon: 'fa-code-branch',
+        iconBox: 'bg-indigo-50 text-indigo-700'
+      });
+    }
+
+    if (!adminRulesTab || !menuRows.some(r => r.id === adminRulesTab)) {
+      return `
+        <div class="space-y-5 max-w-2xl">
+          <div>
+            <h1 class="font-display font-black text-2xl text-brand-blueDeep">Rules, Rates &amp; App Config</h1>
+            <p class="text-xs text-slate-600">Select a category below to manage individual rules, rates, pickup spots, or app version policy.</p>
+          </div>
+
+          <div class="futuristic-card rounded-3xl p-5 sm:p-6 divide-y divide-blue-100 text-sm">
+            ${menuRows.map((row, idx) => `
+              <button type="button" onclick="switchAdminRulesTab('${row.id}')"
+                class="w-full py-3.5 ${idx === 0 ? 'first:pt-1' : ''} ${idx === menuRows.length - 1 ? 'last:pb-1' : ''} flex items-center justify-between gap-3 text-left hover:text-brand-blue transition">
+                <span class="flex items-center gap-3 min-w-0">
+                  <span class="w-9 h-9 rounded-xl ${row.iconBox} flex items-center justify-center shrink-0">
+                    <i class="fa-solid ${row.icon}"></i>
+                  </span>
+                  <span class="min-w-0">
+                    <span class="block font-display font-bold text-brand-blueDeep">${escapeHtml(row.label)}</span>
+                    <span class="block text-xs text-slate-500 truncate">${escapeHtml(row.desc)}</span>
+                  </span>
+                </span>
+                <span class="flex items-center gap-2 shrink-0">
+                  <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">${escapeHtml(row.badge)}</span>
+                  <i class="fa-solid fa-chevron-right text-xs text-slate-400"></i>
+                </span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    const activeRow = menuRows.find(r => r.id === adminRulesTab);
+    let bodyHtml = '';
+    if (adminRulesTab === 'booking') {
+      bodyHtml = renderStructuredListSection({
+        section: 'bookingRules',
+        title: '<i class="fa-solid fa-car-side mr-1.5"></i>Seat Booking Rules',
+        subtitle: 'Shown to passengers during seat confirmation. Add mandatory or advisory rules.',
+        accentClass: 'text-brand-blue',
+        placeholder: 'e.g. Carry valid photo ID during highway boarding',
+        allowMandatory: true,
+        minItems: 0
+      });
+    } else if (adminRulesTab === 'parcel') {
+      bodyHtml = renderStructuredListSection({
+        section: 'parcelRules',
+        title: '<i class="fa-solid fa-box-open mr-1.5"></i>Parcel Booking Rules',
+        subtitle: 'Shown before parcel request submission.',
+        accentClass: 'text-lime-900',
+        placeholder: 'e.g. Sender phone must remain reachable until delivery',
+        allowMandatory: true,
+        minItems: 0
+      });
+    } else if (adminRulesTab === 'rejections') {
+      bodyHtml = renderStructuredListSection({
+        section: 'rejectionReasons',
+        title: '<i class="fa-solid fa-ban mr-1.5 text-rose-600"></i>Booking Rejection Reasons',
+        subtitle: 'Admins must pick one of these reasons when rejecting a seat or parcel booking. Keep "Other" to allow custom text.',
+        accentClass: 'text-rose-800',
+        placeholder: 'e.g. Incorrect Pickup Address',
+        allowMandatory: false,
+        minItems: 1
+      });
+    } else if (adminRulesTab === 'rates') {
+      const weights = state.backendConfig.parcelWeights || [];
+      bodyHtml = `
+        <div class="futuristic-card rounded-3xl p-5 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display font-bold text-base text-brand-blueDeep">Parcel Weight Probable Rate Ranges (₹)</h2>
+              <p class="text-[11px] text-slate-600">Add, edit, or delete weight tiers used to compute instant parcel price ranges.</p>
+            </div>
+            <span class="self-start sm:self-auto px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-bold text-brand-blue">
+              ${weights.length} Tier${weights.length === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          <form onsubmit="addParcelWeightRate(event)" class="p-3.5 rounded-2xl bg-slate-50 border border-blue-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div class="sm:col-span-6">
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Weight Slab Label <span class="text-rose-600">*</span></label>
+              <input id="add-weight-label" type="text" required placeholder="e.g. 30 – 50 kg (Large Crate)"
+                class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Min ₹ <span class="text-rose-600">*</span></label>
+              <input id="add-weight-min" type="number" min="10" required placeholder="950"
+                class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900">
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[11px] font-semibold text-slate-700 mb-1">Max ₹ <span class="text-rose-600">*</span></label>
+              <input id="add-weight-max" type="number" min="10" required placeholder="1350"
+                class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900">
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full px-4 py-2 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
+                + Add
+              </button>
+            </div>
+          </form>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${weights.map((w, idx) => {
+              const isEditing = adminRulesEditCtx && adminRulesEditCtx.section === 'parcelWeight' && adminRulesEditCtx.key === idx;
+              if (isEditing) {
+                return `
+                  <form onsubmit="saveEditedWeightRate(event, ${idx})" class="p-4 rounded-2xl bg-blue-50/80 border-2 border-brand-blue space-y-2.5">
+                    <div>
+                      <label class="block text-[11px] font-semibold text-brand-blueDeep mb-1">Weight Label <span class="text-rose-600">*</span></label>
+                      <input id="edit-input-parcelWeight-${idx}" type="text" required value="${escapeHtml(w.label)}"
+                        class="w-full px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs text-slate-900">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                      <div>
+                        <label class="block text-[10px] text-slate-600">Min ₹ *</label>
+                        <input id="edit-wmin-parcelWeight-${idx}" type="number" min="10" required value="${w.minPrice}"
+                          class="w-full px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs text-slate-900">
+                      </div>
+                      <div>
+                        <label class="block text-[10px] text-slate-600">Max ₹ *</label>
+                        <input id="edit-wmax-parcelWeight-${idx}" type="number" min="10" required value="${w.maxPrice}"
+                          class="w-full px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs text-slate-900">
+                      </div>
+                    </div>
+                    <div class="flex justify-end gap-2">
+                      <button type="button" onclick="cancelRuleItemEdit()" class="px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs font-bold text-slate-600">Cancel</button>
+                      <button type="submit" class="px-3.5 py-1.5 rounded-lg btn-bio-electric text-xs font-bold">Save</button>
+                    </div>
+                  </form>
+                `;
+              }
+              return `
+                <div class="p-4 rounded-2xl bg-white border border-blue-200 flex items-start justify-between gap-3">
+                  <div>
+                    <div class="text-xs font-bold text-brand-blueDeep">${escapeHtml(w.label)}</div>
+                    <div class="text-sm font-black text-brand-blue mt-1">${Store.formatCurrency(w.minPrice)} – ${Store.formatCurrency(w.maxPrice)}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="startRuleItemEdit('parcelWeight', ${idx})" title="Edit"
+                      class="w-8 h-8 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-blue flex items-center justify-center text-xs">
+                      <i class="fa-solid fa-pen"></i>
+                    </button>
+                    <button type="button" onclick="deleteParcelWeightRate(${idx})" title="Delete"
+                      class="w-8 h-8 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-xs">
+                      <i class="fa-solid fa-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    } else if (adminRulesTab === 'points') {
+      const rpEntries = Object.entries(state.backendConfig.routePoints || {});
+      bodyHtml = `
+        <div class="space-y-5">
+          ${getCityDatalistHtml()}
+          <div class="futuristic-card rounded-3xl p-5 space-y-4">
+            <div>
+              <h2 class="font-display font-bold text-base text-brand-blueDeep">Add Predefined Pickup / Drop Spot</h2>
+              <p class="text-[11px] text-slate-600">Add spots per city. Shown in Create Ride and Passenger Booking dropdowns.</p>
+            </div>
+            <form onsubmit="addRoutePointSpot(event)" class="p-3.5 rounded-2xl bg-slate-50 border border-blue-200 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">City Name <span class="text-rose-600">*</span></label>
+                <input id="add-route-city" list="dailycab-cities" type="text" required placeholder="e.g. Shrirampur or Pune"
+                  class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900">
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Spot Name <span class="text-rose-600">*</span></label>
+                <input id="add-route-spot" type="text" required placeholder="e.g. Belapur Road Corner"
+                  class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900">
+              </div>
+              <div class="sm:col-span-2">
+                <button type="submit" class="w-full px-4 py-2 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
+                  + Add
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            ${rpEntries.map(([cityKey, pts]) => {
+              const spotList = Array.isArray(pts) ? pts : [];
+              return `
+                <div class="glass-panel-dark rounded-2xl p-4 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div>
+                      <div class="font-display font-bold text-sm text-brand-blueDeep">${escapeHtml(cityKey)}</div>
+                      <div class="text-[11px] text-slate-500">${spotList.length} spot${spotList.length === 1 ? '' : 's'}</div>
+                    </div>
+                    <button type="button" onclick="deleteRouteCityGroup('${escapeHtml(cityKey)}')" title="Remove City"
+                      class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-bold">
+                      <i class="fa-solid fa-trash mr-1"></i>Delete City
+                    </button>
+                  </div>
+
+                  <div class="space-y-1.5">
+                    ${spotList.map((pt, sIdx) => {
+                      const isEditing = adminRulesEditCtx && adminRulesEditCtx.section === 'routeSpot' && adminRulesEditCtx.key === cityKey && adminRulesEditCtx.subKey === sIdx;
+                      if (isEditing) {
+                        return `
+                          <form onsubmit="saveEditedRouteSpot(event, '${escapeHtml(cityKey)}', ${sIdx})" class="flex gap-1.5 items-center">
+                            <input id="edit-input-routeSpot-${escapeHtml(cityKey)}-${sIdx}" type="text" required value="${escapeHtml(pt)}"
+                              class="flex-1 px-3 py-1.5 rounded-lg bg-white border border-brand-blue text-xs text-slate-900">
+                            <button type="submit" class="px-2.5 py-1.5 rounded-lg btn-bio-electric text-[11px] font-bold">Save</button>
+                            <button type="button" onclick="cancelRuleItemEdit()" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-bold">Cancel</button>
+                          </form>
+                        `;
+                      }
+                      return `
+                        <div class="px-3 py-2 rounded-xl bg-slate-50 border border-blue-100 flex items-center justify-between gap-2 text-xs">
+                          <span class="text-slate-800 font-medium truncate">${escapeHtml(pt)}</span>
+                          <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="startRuleItemEdit('routeSpot', '${escapeHtml(cityKey)}', ${sIdx})" title="Edit Spot"
+                              class="w-7 h-7 rounded-lg bg-blue-50 hover:bg-blue-100 text-brand-blue flex items-center justify-center text-[11px]">
+                              <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <button type="button" onclick="deleteRoutePointSpot('${escapeHtml(cityKey)}', ${sIdx})" title="Delete Spot"
+                              class="w-7 h-7 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 flex items-center justify-center text-[11px]">
+                              <i class="fa-solid fa-trash"></i>
+                            </button>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+
+                  <form onsubmit="addRoutePointSpot(event, '${escapeHtml(cityKey)}')" class="flex gap-1.5 pt-1">
+                    <input id="add-spot-for-${escapeHtml(cityKey)}" type="text" required placeholder="Add spot to ${escapeHtml(cityKey)}..."
+                      class="flex-1 px-3 py-1.5 rounded-lg bg-white border border-blue-200 text-xs text-slate-900">
+                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-brand-blue text-xs font-bold">
+                      + Add
+                    </button>
+                  </form>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    } else if (adminRulesTab === 'version' && isSuperAdmin) {
+      bodyHtml = `
+        <form onsubmit="saveAppVersionPolicy(event)" class="futuristic-card rounded-3xl p-5 sm:p-6 space-y-5 max-w-3xl">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 class="font-display font-bold text-base text-brand-blueDeep">
+                <i class="fa-solid fa-code-branch mr-1.5 text-brand-blue"></i>Soft &amp; Force Update Version Codes (Super Admin Only)
+              </h2>
+              <p class="text-[11px] text-slate-600">
+                Applies to Android (APK) &amp; iOS (IPA) apps only (web always loads the latest build). Splash API checks Force Code first (<code>client &le; Force Code</code> &rarr; blocking Store Update), then Soft Code (<code>client &le; Soft Code</code> &rarr; OK dialog).
+              </p>
+            </div>
+            <span class="self-start sm:self-auto px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 text-[11px] font-bold text-brand-blue">
+              Client Code ${Number(Store.APP_META.versionCode || 30)}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Force Update Version Code -->
+            <div class="p-4 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display font-bold text-sm text-rose-800">Force Update</span>
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-rose-800 cursor-pointer">
+                  <input id="cfg-force-enabled" type="checkbox" ${forceEnabled ? 'checked' : ''} class="accent-rose-600 w-4 h-4">
+                  <span>Enabled</span>
+                </label>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Force Update Version Code *</label>
+                <input id="cfg-force-code" type="number" min="1" step="1" required value="${forceCode}" placeholder="e.g. 25"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 text-sm font-mono text-slate-900">
+                <p class="text-[11px] text-slate-600 mt-1">Builds &le; this code see a blocking dialog with an <strong>Update</strong> button.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Force Update Message</label>
+                <input id="cfg-force-message" type="text" required value="${escapeHtml(forceMsg)}"
+                  class="w-full px-3 py-2 rounded-xl bg-white border border-rose-200 text-xs text-slate-900">
+              </div>
+            </div>
+
+            <!-- Soft Update Version Code -->
+            <div class="p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-display font-bold text-sm text-brand-blueDeep">Soft Update</span>
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-brand-blue cursor-pointer">
+                  <input id="cfg-soft-enabled" type="checkbox" ${softEnabled ? 'checked' : ''} class="accent-blue-600 w-4 h-4">
+                  <span>Enabled</span>
+                </label>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Soft Update Version Code *</label>
+                <input id="cfg-soft-code" type="number" min="1" step="1" required value="${softCode}" placeholder="e.g. 30"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-blue-200 text-sm font-mono text-slate-900">
+                <p class="text-[11px] text-slate-600 mt-1">Builds &le; this code (and &gt; Force Code) see an <strong>OK</strong> dialog.</p>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Soft Update Message</label>
+                <input id="cfg-soft-message" type="text" required value="${escapeHtml(softMsg)}"
+                  class="w-full px-3 py-2 rounded-xl bg-white border border-blue-200 text-xs text-slate-900">
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Google Play Store URL (Android)</label>
+              <input id="cfg-android-store-url" type="url" required value="${escapeHtml(androidStoreUrl)}" placeholder="https://play.google.com/store/apps/details?id=..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-xs font-mono text-slate-900">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Apple App Store URL (iOS)</label>
+              <input id="cfg-ios-store-url" type="url" required value="${escapeHtml(iosStoreUrl)}" placeholder="https://apps.apple.com/app/..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-xs font-mono text-slate-900">
+            </div>
+          </div>
+
+          <button type="submit" class="px-6 py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5 text-brand-greenLight"></i> Save Version Policy
+          </button>
+        </form>
+      `;
+    }
+
+    return `
+      <div class="space-y-5 max-w-3xl">
+        <div class="flex items-center gap-3">
+          <button type="button" onclick="switchAdminRulesTab(null)"
+            class="w-9 h-9 rounded-xl bg-white hover:bg-blue-50 border border-blue-200 text-brand-blueDeep flex items-center justify-center shrink-0 transition"
+            title="Back to Rules &amp; Rates">
+            <i class="fa-solid fa-arrow-left text-sm"></i>
+          </button>
+          <div>
+            <div class="text-[11px] font-bold uppercase tracking-wider text-brand-blue">Rules, Rates &amp; App Config</div>
+            <h1 class="font-display font-black text-2xl text-brand-blueDeep">${escapeHtml(activeRow ? activeRow.label : 'Details')}</h1>
+          </div>
+        </div>
+
+        ${bodyHtml}
+      </div>
+    `;
+  }
 
   // --- Admin / Super Admin Users & Role Management View ---
   let adminUsersSubTab = 'assign'; // 'assign' | 'create'
@@ -2556,6 +3735,10 @@
                   <button type="button" onclick="openResetPinModal('${u.id}')"
                     class="px-3 py-1 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-brand-blue text-[11px] font-bold">
                     ${isLocked ? 'Unlock &amp; Reset PIN' : 'Reset PIN'}
+                  </button>
+                  <button type="button" onclick="openSendOfferModal('${u.id}')"
+                    class="px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-[11px] font-bold">
+                    <i class="fa-solid fa-gift mr-1"></i>Send Offer
                   </button>
                   ${isSuperAdmin ? `
                     <button type="button" onclick="deleteUserBySuperAdmin('${u.id}')"
@@ -3166,7 +4349,7 @@
             <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
           </button>
 
-          <button type="button" onclick="openAccountModal()" class="w-full py-3.5 last:pb-1 flex items-center justify-between text-left hover:text-brand-blue transition">
+          <button type="button" onclick="openAccountModal()" class="w-full py-3.5 flex items-center justify-between text-left hover:text-brand-blue transition">
             <span class="flex items-center gap-3 min-w-0">
               <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
                 <i class="fa-solid fa-user-shield"></i>
@@ -3174,6 +4357,19 @@
               <span class="min-w-0">
                 <span class="block font-display font-bold text-brand-blueDeep">Account</span>
                 <span class="block text-xs text-slate-500 truncate">Change PIN, Logout, Delete Account</span>
+              </span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
+          </button>
+
+          <button type="button" onclick="openNotificationsScreen()" class="w-full py-3.5 last:pb-1 flex items-center justify-between text-left hover:text-brand-blue transition">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-bell"></i>
+              </span>
+              <span class="min-w-0">
+                <span class="block font-display font-bold text-brand-blueDeep">Notifications &amp; Offers</span>
+                <span class="block text-xs text-slate-500 truncate">View trip updates and personalized offers</span>
               </span>
             </span>
             <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
@@ -3448,27 +4644,27 @@
         title: 'Privacy Policy',
         url: 'https://dailycab.co.in/privacy-policy',
         body: [
-          'DailyCab collects your name, mobile number, email, and pickup/drop locations solely to coordinate cab rides, parcel transit, and partner vendor dispatch.',
-          'Your contact details are shared only with the assigned DailyCab dispatch admin, helper, or verified partner vendor fulfilling your trip.',
-          'You may edit or permanently delete your profile anytime from Settings > Delete Profile.'
+          'DailyCab collects your name, mobile number, optional email, and pickup/drop locations solely to coordinate cab rides, parcel transit, and partner vendor dispatch.',
+          'Your 6-digit login PIN is cryptographically protected, and your contact details are shared strictly with the assigned DailyCab dispatch admin, hub helper, or verified partner vendor fulfilling your trip.',
+          'We do not sell personal data to third parties. You may update or permanently delete your profile anytime from Settings > Delete Profile, or contact +91 9529657004 / support@dailycab.co.in.'
         ]
       },
       about: {
         title: 'About DailyCab',
         url: 'https://dailycab.co.in/about',
         body: [
-          'DailyCab connects daily commuters, families, and parcel senders across Shrirampur, Sangamner, Rahuri, Ahilyanagar, and Pune.',
-          'Our unified platform seamlessly connects passengers, dispatch admins, hub helpers, and trusted fleet vendors to ensure zero unserved rides even during peak demand.',
-          `Support Helpline: ${Store.APP_META.supportPhone} • Email: ${Store.APP_META.supportEmail}`
+          'DailyCab (Daily Pune Cab) connects daily commuters, families, and parcel senders across Shrirampur, Sangamner, Rahuri, Ahilyanagar, and Pune.',
+          'Services include daily AC seat-sharing, door-to-door private Sedans & SUVs, Pune Airport transfers, and scheduled intercity parcel transit via our unified dispatch network.',
+          `Support Helpline: ${Store.APP_META.supportPhone} • Email: ${Store.APP_META.supportEmail} • Website: https://dailycab.co.in`
         ]
       },
       terms: {
-        title: 'Terms of Service',
+        title: 'Terms & Conditions',
         url: 'https://dailycab.co.in/terms',
         body: [
-          'Seat bookings and parcel requests are subject to admin verification and scheduled vehicle availability.',
+          'Seat bookings and parcel requests are subject to scheduled vehicle availability and admin confirmation. Passengers should arrive at pickup points 10 minutes prior to departure.',
           'During high-demand slots, confirmed overflow bookings may be served by verified DailyCab partner vendors at the agreed fare.',
-          'Parcel bookings must comply with prohibited-item guidelines displayed on the parcel confirmation screen.'
+          'Parcel bookings must comply with prohibited-item guidelines (no illegal, hazardous, or flammable items). Cancellations/refunds apply per dispatch policy; governed by Indian law in Maharashtra.'
         ]
       }
     };
@@ -3501,10 +4697,83 @@
     `;
   };
 
-  window.closeModal = function () {
+  window.closeModal = function (forceClose = false) {
+    if (isForceUpdateBlocked && !forceClose) return;
     const modalRoot = document.getElementById('modal-root');
     modalRoot.classList.add('hidden');
     modalRoot.classList.remove('flex');
+  };
+
+  window.dismissSoftUpdateModal = function () {
+    softUpdateDismissedThisSession = true;
+    closeModal(true);
+  };
+
+  window.bypassForceUpdateForSuperAdmin = function () {
+    const user = getCurrentUser();
+    if (!user || user.role !== 'superadmin') return;
+    isForceUpdateBlocked = false;
+    closeModal(true);
+    navigateTo('rules');
+  };
+
+  window.renderAppUpdateModal = function (appCfg) {
+    if (!appCfg) return;
+    const targetPlat = String(appCfg.platform || 'web').trim().toLowerCase();
+    if (targetPlat !== 'android' && targetPlat !== 'ios') return;
+    if (appCfg.updateType === 'none') return;
+    if (appCfg.updateType === 'soft' && softUpdateDismissedThisSession) return;
+
+    const isForce = appCfg.updateType === 'force' || Boolean(appCfg.forceUpdate);
+    isForceUpdateBlocked = isForce;
+
+    const modalRoot = document.getElementById('modal-root');
+    const modalCard = document.getElementById('modal-card');
+    if (!modalRoot || !modalCard) return;
+    modalRoot.classList.remove('hidden');
+    modalRoot.classList.add('flex');
+
+    const isIosDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const storeUrl = escapeHtml(
+      isIosDevice
+        ? (appCfg.iosStoreUrl || appCfg.storeUrl || appCfg.updateUrl || 'https://apps.apple.com/app/dailycab')
+        : (appCfg.androidStoreUrl || appCfg.storeUrl || appCfg.updateUrl || 'https://play.google.com/store/apps/details?id=in.co.dailycab')
+    );
+
+    modalCard.innerHTML = `
+      <div class="space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${isForce ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-brand-blue'}">
+            <i class="fa-solid ${isForce ? 'fa-triangle-exclamation' : 'fa-arrow-up-from-bracket'} text-lg"></i>
+          </div>
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider ${isForce ? 'text-rose-700' : 'text-brand-blue'}">
+              ${isForce ? 'Update Required' : 'App Update Notice'}
+            </span>
+            <h3 class="font-display font-bold text-xl text-brand-blueDeep">
+              ${isForce ? 'Please Update DailyCab' : 'New App Update Available'}
+            </h3>
+          </div>
+        </div>
+
+        <p class="text-sm text-slate-700 leading-relaxed">
+          ${escapeHtml(appCfg.updateMessage || 'You need to update the DailyCab application to the latest version.')}
+        </p>
+
+        ${isForce ? `
+          <a href="${storeUrl}" target="_blank" rel="noopener noreferrer"
+            class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-xs uppercase tracking-wider text-center inline-flex items-center justify-center gap-2">
+            <i class="fa-solid fa-download"></i>
+            <span>Update</span>
+          </a>
+        ` : `
+          <button type="button" onclick="dismissSoftUpdateModal()"
+            class="w-full py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider text-center">
+            OK
+          </button>
+        `}
+      </div>
+    `;
   };
 
   window.renderApp = renderApp;
@@ -3713,100 +4982,241 @@
     }
   }
 
-  window.openNotificationsModal = async function () {
-    const user = getCurrentUser();
-    if (!user) return;
-    await syncNotifications(true);
+  let notificationFilter = 'all';
+  let activePromoOffer = null;
 
-    const modalRoot = document.getElementById('modal-root');
-    const modalCard = document.getElementById('modal-card');
-    modalRoot.classList.remove('hidden');
-    modalRoot.classList.add('flex');
+  function isOfferNotification(n) {
+    const et = String(n?.eventType || '').toLowerCase();
+    return et === 'offer_promo' || et === 'promo_offer' || Boolean(n?.data && n.data.promoCode);
+  }
 
+  function formatNotificationTimestamp(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      return d.toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function getNotificationTargetMeta(user, n) {
+    const et = String(n?.eventType || '').toLowerCase();
+    const role = user?.role || 'passenger';
+    const dataTab = String(n?.data?.targetTab || '').trim();
+    const isOffer = isOfferNotification(n);
+
+    if (isOffer) {
+      const tab = role === 'passenger'
+        ? (dataTab === 'parcel' ? 'parcel' : 'search')
+        : getDefaultTabForRole(role);
+      return { tab, ctaLabel: tab === 'parcel' ? 'Claim on Parcel Booking' : 'View Offer & Book Ride' };
+    }
+    if (et.includes('parcel')) {
+      if (role === 'passenger') return { tab: 'bookings', ctaLabel: 'View My Parcels' };
+      if (role === 'admin' || role === 'superadmin') return { tab: 'requests', subFilter: 'parcels', ctaLabel: 'Open Parcel Requests' };
+      if (role === 'vendor') return { tab: 'shared', ctaLabel: 'View Assigned Trips' };
+      if (role === 'helper') return { tab: 'manifest', ctaLabel: 'Open Hub Manifest' };
+    }
+    if (et.includes('vendor')) {
+      if (role === 'vendor') return { tab: 'shared', ctaLabel: 'Open Shared Rides' };
+      if (role === 'admin' || role === 'superadmin') return { tab: 'requests', ctaLabel: 'Review Bookings' };
+    }
+    if (et.includes('seat') || et.includes('booking')) {
+      if (role === 'passenger') return { tab: 'bookings', ctaLabel: 'View My Trips' };
+      if (role === 'admin' || role === 'superadmin') return { tab: 'requests', ctaLabel: 'Review Booking Requests' };
+      if (role === 'vendor') return { tab: 'shared', ctaLabel: 'View Shared Rides' };
+      if (role === 'helper') return { tab: 'manifest', ctaLabel: 'Open Manifest' };
+    }
+    if (dataTab) {
+      return { tab: dataTab, ctaLabel: 'Open Screen' };
+    }
+    const def = getDefaultTabForRole(role);
+    return { tab: def, ctaLabel: 'Go to Dashboard' };
+  }
+
+  function renderNotificationsView(user) {
+    const allList = Array.isArray(latestNotificationData.notifications) ? latestNotificationData.notifications : [];
+    const unreadCount = allList.filter(n => !n.isRead).length;
+    const isAdmin = user && (user.role === 'admin' || user.role === 'superadmin');
     const browserPerm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
-    const devices = latestNotificationData.devices || [];
-    const list = latestNotificationData.notifications || [];
 
-    modalCard.innerHTML = `
-      <div class="space-y-4">
-        <div class="flex items-start justify-between gap-2">
-          <div>
-            <span class="text-[11px] font-bold uppercase tracking-wider text-brand-blue">Real-Time Alerts</span>
-            <h3 class="font-display font-bold text-xl text-brand-blueDeep">Notifications &amp; Mobile Push</h3>
-          </div>
-          <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-blue-50 text-brand-blueDeep flex items-center justify-center">
-            <i class="fa-solid fa-xmark"></i>
-          </button>
-        </div>
+    const filtered = allList.filter(n => {
+      if (notificationFilter === 'unread') return !n.isRead;
+      if (notificationFilter === 'offers') return isOfferNotification(n);
+      if (notificationFilter === 'updates') return !isOfferNotification(n);
+      return true;
+    });
 
-        <div class="p-3.5 rounded-2xl bg-blue-50/80 border border-blue-200 space-y-2.5 text-xs">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div>
-              <div class="font-bold text-brand-blueDeep">Mobile App Push (FCM &amp; Expo Ready)</div>
-              <div class="text-[11px] text-slate-600 mt-0.5">
-                ${devices.length > 0
-                  ? `${devices.length} mobile device(s) linked to your account.`
-                  : 'Waiting for mobile app token via DailyCabNativeBridge or /rpc/dailycab_register_push_token.'}
-              </div>
-            </div>
-            <button type="button" onclick="handleSendTestPush()"
-              class="px-3 py-1.5 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white font-bold text-[11px] transition">
-              Send Test Alert
+    const filters = [
+      { id: 'all', label: `All (${allList.length})` },
+      { id: 'unread', label: `Unread (${unreadCount})` },
+      { id: 'offers', label: 'Offers' },
+      { id: 'updates', label: 'Trips & Updates' }
+    ];
+
+    return `
+      <div class="space-y-5 max-w-3xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="navigateTo('${getDefaultTabForRole(user.role)}')"
+              class="w-9 h-9 rounded-xl bg-white hover:bg-blue-50 border border-blue-200 text-brand-blueDeep flex items-center justify-center shrink-0 transition"
+              title="Back">
+              <i class="fa-solid fa-arrow-left text-sm"></i>
             </button>
+            <div>
+              <h1 class="font-display font-black text-2xl text-brand-blueDeep flex items-center gap-2">
+                <span>Notifications</span>
+                ${unreadCount > 0 ? `<span class="px-2.5 py-0.5 rounded-full bg-brand-green text-brand-blueDeep text-xs font-black">${unreadCount} New</span>` : ''}
+              </h1>
+              <p class="text-xs text-slate-600">Tap any notification to jump directly to the relevant screen.</p>
+            </div>
           </div>
 
-          ${devices.length > 0 ? `
-            <div class="flex flex-wrap gap-1.5 pt-1">
-              ${devices.map(d => `
-                <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 font-semibold text-[10px]">
-                  <i class="fa-solid fa-mobile-screen mr-1"></i>${escapeHtml(d.deviceLabel || d.platform)} (${escapeHtml(d.provider.toUpperCase())})
-                </span>
-              `).join('')}
-            </div>
-          ` : ''}
-
-          <div class="pt-2 border-t border-blue-200 flex items-center justify-between gap-2 flex-wrap">
-            <span class="text-[11px] text-slate-600">
-              Browser Alerts:
-              <strong class="text-brand-blueDeep">${
-                browserPerm === 'granted' ? 'Enabled' : browserPerm === 'denied' ? 'Blocked in browser' : browserPerm === 'unsupported' ? 'Not supported' : 'Not enabled'
-              }</strong>
-            </span>
-            ${browserPerm === 'default' ? `
-              <button type="button" onclick="handleRequestBrowserNotifications()"
-                class="px-2.5 py-1 rounded-lg bg-white border border-blue-200 text-brand-blue font-bold text-[11px] hover:bg-blue-100">
-                Enable Browser Alerts
+          <div class="flex flex-wrap items-center gap-2">
+            ${isAdmin ? `
+              <button type="button" onclick="openSendOfferModal()"
+                class="px-3.5 py-2 rounded-xl btn-cab-green text-xs font-black inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-gift"></i><span>Send Offer</span>
+              </button>
+            ` : ''}
+            ${unreadCount > 0 ? `
+              <button type="button" onclick="handleMarkAllNotificationsRead()"
+                class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 border border-blue-200 text-xs font-bold text-brand-blue">
+                Mark all read
               </button>
             ` : ''}
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-bold text-brand-blueDeep">Recent Activity (${list.length})</span>
-          ${latestNotificationData.unreadCount > 0 ? `
-            <button type="button" onclick="handleMarkAllNotificationsRead()" class="text-xs font-bold text-brand-blue hover:underline">
-              Mark all read
+        ${browserPerm === 'default' ? `
+          <div class="rounded-2xl p-3.5 bg-blue-50 border border-blue-200 flex items-center justify-between gap-3 flex-wrap">
+            <div class="text-xs text-brand-blueDeep">
+              <strong>Turn on instant alerts</strong> so you never miss ride confirmations or exclusive offers.
+            </div>
+            <button type="button" onclick="handleRequestBrowserNotifications()"
+              class="px-3.5 py-1.5 rounded-xl btn-bio-electric text-xs font-bold">
+              Allow Notifications
             </button>
-          ` : ''}
+          </div>
+        ` : ''}
+
+        <div class="flex flex-wrap gap-2">
+          ${filters.map(f => `
+            <button type="button" onclick="notificationFilter='${f.id}'; renderApp();"
+              class="px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+                notificationFilter === f.id
+                  ? 'bg-brand-blue text-white shadow-sm'
+                  : 'bg-white text-slate-600 hover:text-brand-blue border border-blue-200'
+              }">
+              ${escapeHtml(f.label)}
+            </button>
+          `).join('')}
         </div>
 
-        <div class="space-y-2 max-h-72 overflow-y-auto pr-1">
-          ${list.length === 0 ? `
-            <div class="p-6 text-center rounded-2xl bg-slate-50 border border-slate-200 text-xs text-slate-500">
-              No notifications yet. You will receive instant alerts here and on mobile for ride bookings, approvals, and parcels.
-            </div>
-          ` : list.map(n => `
-            <div class="p-3 rounded-2xl border text-xs ${n.isRead ? 'bg-slate-50 border-slate-200 text-slate-600' : 'bg-emerald-50/70 border-emerald-200 text-slate-900'}">
-              <div class="flex items-start justify-between gap-2">
-                <span class="font-bold text-brand-blueDeep">${escapeHtml(n.title)}</span>
-                <span class="text-[10px] text-slate-400 shrink-0">${n.isRead ? 'Read' : 'New'}</span>
+        <div class="space-y-3">
+          ${filtered.length === 0 ? `
+            <div class="futuristic-card rounded-3xl p-8 text-center space-y-2">
+              <div class="w-12 h-12 rounded-2xl bg-blue-50 text-brand-blue flex items-center justify-center mx-auto text-xl">
+                <i class="fa-regular fa-bell"></i>
               </div>
-              <p class="mt-1 leading-relaxed">${escapeHtml(n.body)}</p>
+              <div class="font-display font-bold text-base text-brand-blueDeep">You're all caught up</div>
+              <p class="text-xs text-slate-500 max-w-sm mx-auto">
+                Ride confirmations, parcel status updates, and special offers available for your account will appear here.
+              </p>
             </div>
-          `).join('')}
+          ` : filtered.map(n => {
+            const isOffer = isOfferNotification(n);
+            const isParcel = String(n.eventType || '').toLowerCase().includes('parcel');
+            const meta = getNotificationTargetMeta(user, n);
+            const promoCode = n?.data?.promoCode || (isOffer ? n.referenceId : '');
+            const timeLabel = formatNotificationTimestamp(n.createdAt);
+
+            return `
+              <button type="button" onclick="handleNotificationClick('${escapeHtml(n.id)}')"
+                class="w-full text-left rounded-2xl p-4 border transition flex items-start gap-3.5 hover:border-brand-blue hover:shadow-sm ${
+                  isOffer
+                    ? (n.isRead ? 'bg-amber-50/40 border-amber-200' : 'bg-gradient-to-r from-emerald-50 to-amber-50 border-emerald-300 shadow-sm')
+                    : (n.isRead ? 'bg-white border-blue-100' : 'bg-blue-50/70 border-blue-300 shadow-sm')
+                }">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
+                  isOffer
+                    ? 'bg-brand-green text-brand-blueDeep'
+                    : isParcel
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-blue-100 text-brand-blue'
+                }">
+                  <i class="fa-solid ${isOffer ? 'fa-gift' : isParcel ? 'fa-box-open' : 'fa-car-side'}"></i>
+                </div>
+
+                <div class="flex-1 min-w-0 space-y-1">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-display font-bold text-sm text-brand-blueDeep">${escapeHtml(n.title)}</span>
+                      ${isOffer ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase">Offer</span>' : ''}
+                      ${!n.isRead ? '<span class="w-2 h-2 rounded-full bg-brand-blue inline-block" title="Unread"></span>' : ''}
+                    </div>
+                    ${timeLabel ? `<span class="text-[11px] text-slate-400 shrink-0">${escapeHtml(timeLabel)}</span>` : ''}
+                  </div>
+
+                  <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(n.body)}</p>
+
+                  <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                    ${promoCode ? `<span class="px-2 py-0.5 rounded-lg bg-white border border-emerald-300 font-mono text-[11px] font-bold text-emerald-900">Code: ${escapeHtml(promoCode)}</span>` : '<span></span>'}
+                    <span class="text-[11px] font-bold text-brand-blue inline-flex items-center gap-1">
+                      <span>${escapeHtml(meta.ctaLabel)}</span>
+                      <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </span>
+                  </div>
+                </div>
+              </button>
+            `;
+          }).join('')}
         </div>
       </div>
     `;
+  }
+
+  window.openNotificationsScreen = async function () {
+    const user = getCurrentUser();
+    if (!user) return;
+    closeModal(true);
+    await syncNotifications(true);
+    navigateTo('notifications');
+  };
+
+  window.openNotificationsModal = window.openNotificationsScreen;
+
+  window.handleNotificationClick = async function (notificationId) {
+    const user = getCurrentUser();
+    if (!user) return;
+    const list = Array.isArray(latestNotificationData.notifications) ? latestNotificationData.notifications : [];
+    const n = list.find(item => item.id === notificationId);
+    if (!n) return;
+
+    if (!n.isRead && Store.markNotificationsRead) {
+      n.isRead = true;
+      latestNotificationData.unreadCount = Math.max(0, list.filter(item => !item.isRead).length);
+      updateHeaderNotificationBadge();
+      Store.markNotificationsRead(user.id, n.id).catch(() => {});
+    }
+
+    const meta = getNotificationTargetMeta(user, n);
+    if (isOfferNotification(n)) {
+      activePromoOffer = {
+        title: n.title,
+        body: n.body,
+        promoCode: n?.data?.promoCode || n.referenceId || ''
+      };
+    }
+    if (meta.subFilter) {
+      adminRequestFilter = meta.subFilter;
+    }
+
+    const navItems = getNavItemsForRole(user.role);
+    const targetTab = navItems.some(item => item.id === meta.tab) ? meta.tab : getDefaultTabForRole(user.role);
+    navigateTo(targetTab);
   };
 
   window.handleMarkAllNotificationsRead = async function () {
@@ -3814,27 +5224,106 @@
     if (!user || !Store.markNotificationsRead) return;
     await Store.markNotificationsRead(user.id, null);
     await syncNotifications(true);
-    openNotificationsModal();
+    if (activeTab === 'notifications') renderApp();
   };
 
   window.handleRequestBrowserNotifications = async function () {
     if (typeof Notification === 'undefined') return;
     const perm = await Notification.requestPermission();
-    showToast(perm === 'granted' ? 'Browser notifications enabled!' : 'Browser notification permission not granted.', perm === 'granted' ? 'success' : 'info');
-    openNotificationsModal();
+    showToast(perm === 'granted' ? 'Notifications enabled!' : 'Browser notification permission not granted.', perm === 'granted' ? 'success' : 'info');
+    if (activeTab === 'notifications') renderApp();
   };
 
-  window.handleSendTestPush = async function () {
-    const user = getCurrentUser();
-    if (!user || !Store.sendTestPushNotification) return;
-    const res = await Store.sendTestPushNotification(user.id);
+  window.openSendOfferModal = function (preselectedUserId = '') {
+    const actor = getCurrentUser();
+    if (!actor || (actor.role !== 'admin' && actor.role !== 'superadmin')) return;
+    const passengers = (state.users || []).filter(u => u.role === 'passenger');
+    const targetUser = preselectedUserId ? (state.users || []).find(u => u.id === preselectedUserId) : null;
+
+    const modalRoot = document.getElementById('modal-root');
+    const modalCard = document.getElementById('modal-card');
+    modalRoot.classList.remove('hidden');
+    modalRoot.classList.add('flex');
+
+    modalCard.innerHTML = `
+      <div class="flex items-start justify-between gap-2 mb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Targeted Offer Alert</span>
+          <h3 class="font-display font-bold text-xl text-brand-blueDeep">Send Offer Notification</h3>
+          <p class="text-xs text-slate-600">User receives this offer on their Notifications screen and gets redirected on tap.</p>
+        </div>
+        <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-blue-50 text-brand-blueDeep flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitSendOfferNotification(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Recipient</label>
+          <select id="offer-target-user"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+            <option value="">All Passengers (${passengers.length})</option>
+            ${(targetUser && targetUser.role !== 'passenger' ? [targetUser, ...passengers] : passengers).map(u => `
+              <option value="${escapeHtml(u.id)}" ${preselectedUserId === u.id ? 'selected' : ''}>
+                ${escapeHtml(u.name)} (${escapeHtml(u.phone)})
+              </option>
+            `).join('')}
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Offer Title *</label>
+          <input id="offer-title" type="text" required placeholder="e.g. ₹100 Off Your Next Shrirampur ⇄ Pune Ride"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Offer Details *</label>
+          <textarea id="offer-body" rows="2" required placeholder="e.g. Valid on morning & evening departures this week. Tap to book now!"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900"></textarea>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Promo Code (Optional)</label>
+            <input id="offer-promo-code" type="text" placeholder="e.g. DAILY100"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm font-mono uppercase text-slate-900">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Open Screen on Tap</label>
+            <select id="offer-target-tab"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+              <option value="search">Book Ride Screen</option>
+              <option value="parcel">Send Parcel Screen</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
+          <i class="fa-solid fa-paper-plane mr-1.5 text-brand-greenLight"></i>Send Offer Notification
+        </button>
+      </form>
+    `;
+  };
+
+  window.submitSendOfferNotification = async function (e) {
+    e.preventDefault();
+    const actor = getCurrentUser();
+    if (!actor || !Store.sendOfferNotification) return;
+    const res = await Store.sendOfferNotification(actor.id, {
+      targetUserId: document.getElementById('offer-target-user')?.value || '',
+      title: document.getElementById('offer-title')?.value || '',
+      body: document.getElementById('offer-body')?.value || '',
+      promoCode: (document.getElementById('offer-promo-code')?.value || '').toUpperCase(),
+      targetTab: document.getElementById('offer-target-tab')?.value || 'search'
+    });
     if (!res || !res.ok) {
-      showToast((res && res.error) || 'Could not queue test push.', 'error');
+      showToast((res && res.error) || 'Could not send offer notification.', 'error');
       return;
     }
-    showToast('Test notification queued! Opening alert preview...', 'success');
+    closeModal(true);
+    showToast(`Offer sent to ${res.count || 1} user(s)!`, 'success');
     await syncNotifications(true);
-    openNotificationsModal();
   };
 
   window.DailyCabNativeBridge = {
@@ -4105,6 +5594,40 @@
 
     const splashEl = document.getElementById('app-splash');
     const splashVid = document.getElementById('splash-video');
+    const urlParams = new URLSearchParams(window.location.search || '');
+    const rawParamCode = parseInt(urlParams.get('version_code') || '', 10);
+    const effectiveClientVersionCode = Number.isFinite(rawParamCode) && rawParamCode > 0 ? rawParamCode : (Store.APP_META.versionCode || 30);
+    const rawPlatform = String(urlParams.get('platform') || '').trim().toLowerCase();
+    const isIosUa = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    const hasNativeBridge = Boolean(
+      window.AndroidBridge ||
+      window.DailyCabNativeBridge ||
+      window.ReactNativeWebView ||
+      (window.webkit && window.webkit.messageHandlers && (window.webkit.messageHandlers.DailyCabNative || window.webkit.messageHandlers.nativeBridge))
+    );
+    const detectedPlatform = (rawPlatform === 'android' || rawPlatform === 'ios')
+      ? rawPlatform
+      : (hasNativeBridge ? (isIosUa ? 'ios' : 'android') : 'web');
+    let pendingAppConfig = null;
+    let splashFinished = !splashEl;
+
+    const applySplashAppConfig = () => {
+      if (!splashFinished || !pendingAppConfig) return;
+      if (detectedPlatform !== 'android' && detectedPlatform !== 'ios') return;
+      if (pendingAppConfig.forceUpdate || pendingAppConfig.softUpdate) {
+        window.renderAppUpdateModal(pendingAppConfig);
+      }
+    };
+
+    if (Store.fetchAppConfig && (detectedPlatform === 'android' || detectedPlatform === 'ios')) {
+      Store.fetchAppConfig(effectiveClientVersionCode, detectedPlatform)
+        .then((cfg) => {
+          pendingAppConfig = cfg;
+          applySplashAppConfig();
+        })
+        .catch(() => {});
+    }
+
     if (splashEl) {
       let closedSplash = false;
       const dismissSplash = () => {
@@ -4113,7 +5636,9 @@
         splashEl.classList.add('opacity-0');
         setTimeout(() => {
           splashEl.classList.add('hidden');
-          if (!getCurrentUser()) {
+          splashFinished = true;
+          applySplashAppConfig();
+          if (!getCurrentUser() && !isForceUpdateBlocked) {
             document.getElementById('auth-phone')?.focus();
           }
         }, 320);

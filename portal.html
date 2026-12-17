@@ -216,9 +216,8 @@
 
               <p class="text-[11px] text-center text-slate-500 pt-1">
                 By continuing, you agree to our
-                <a href="privacy-policy.html" class="text-brand-blue font-semibold hover:underline">Privacy Policy</a> &amp;
-                <a href="terms.html" class="text-brand-blue font-semibold hover:underline">Terms &amp; Conditions</a>
-                • <a href="about.html" class="text-brand-blue font-semibold hover:underline">About Us</a>.
+                <button type="button" onclick="openPolicyModal('privacy')" class="text-brand-blue font-semibold hover:underline">Privacy Policy</button> &amp;
+                <button type="button" onclick="openPolicyModal('terms')" class="text-brand-blue font-semibold hover:underline">Terms</button>.
               </p>
             </form>
 
@@ -382,7 +381,7 @@
           </button>
 
           <!-- Push & In-App Notifications -->
-          <button type="button" id="btn-notifications" onclick="openNotificationsModal()" title="Notifications &amp; Push Alerts"
+          <button type="button" id="btn-notifications" onclick="openNotificationsScreen()" title="Notifications"
             class="relative w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 flex items-center justify-center text-white hover:text-brand-greenLight transition">
             <i class="fa-solid fa-bell"></i>
             <span id="header-notif-badge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand-green text-brand-blueDeep text-[10px] font-black flex items-center justify-center border border-white shadow">0</span>
@@ -409,11 +408,11 @@
               <span class="font-mono text-brand-blue font-bold">v2.0.0</span>
             </div>
             <div class="flex items-center gap-3 px-2 font-semibold text-brand-blue">
-              <a href="privacy-policy.html" class="hover:underline transition">Privacy</a>
+              <button type="button" onclick="openPolicyModal('privacy')" class="hover:underline transition">Privacy</button>
               <span class="text-slate-300">•</span>
-              <a href="about.html" class="hover:underline transition">About</a>
+              <button type="button" onclick="openPolicyModal('about')" class="hover:underline transition">About</button>
               <span class="text-slate-300">•</span>
-              <a href="terms.html" class="hover:underline transition">Terms</a>
+              <button type="button" onclick="openPolicyModal('terms')" class="hover:underline transition">Terms</button>
             </div>
           </div>
         </aside>
@@ -439,15 +438,15 @@
 
   <!-- Supabase JS SDK (primary live PostgreSQL cloud database) -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="supabase-config.js?v=opt1_29"></script>
+  <script src="supabase-config.js?v=opt1_40"></script>
 
   <!-- Firebase Compat SDK (optional alternative cloud database) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-  <script src="firebase-config.js?v=opt1_29"></script>
+  <script src="firebase-config.js?v=opt1_40"></script>
 
   <!-- Scripts (cache-busted so browser always loads latest Option 1 theme) -->
-  <script src="portal-store.js?v=opt1_29"></script>
-  <script src="portal.js?v=opt1_29"></script>
+  <script src="portal-store.js?v=opt1_40"></script>
+  <script src="portal.js?v=opt1_40"></script>
 </body>
 </html>

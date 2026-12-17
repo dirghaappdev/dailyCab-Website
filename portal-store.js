@@ -12,6 +12,7 @@
     name: 'DailyCab',
     tagline: 'Your Journey. Our Commitment.',
     version: '2.0.0',
+    versionCode: 30,
     buildNumber: '2026.12.01',
     supportPhone: '+91 9529657004',
     supportEmail: 'support@dailycab.co.in',
@@ -21,6 +22,15 @@
       terms: '#policy/terms'
     }
   };
+
+  const REJECTION_REASONS = [
+    'Passenger Not Reachable',
+    'Duplicate Booking',
+    'Travel Plan Cancelled',
+    'Seats / Cab Unavailable',
+    'Pickup Point Out of Route',
+    'Other'
+  ];
 
   const MAHARASHTRA_CITIES = [
     {
@@ -181,6 +191,19 @@
           { id: 'Fragile', label: 'Fragile Care', multiplier: 1.3 },
           { id: 'Perishable', label: 'Perishable / Food', multiplier: 1.15 }
         ],
+        rejectionReasons: [...REJECTION_REASONS],
+        softUpdateEnabled: false,
+        softUpdateVersionCode: APP_META.versionCode,
+        forceUpdateEnabled: false,
+        forceUpdateVersionCode: 25,
+        softUpdateMessage: 'A new update of DailyCab is available. Tap OK to continue.',
+        forceUpdateMessage: 'Please update the DailyCab application from the store to continue.',
+        versionCode: APP_META.versionCode,
+        updatePolicy: 'none',
+        updateMessage: 'You need to update the DailyCab application to the latest version.',
+        androidStoreUrl: 'https://play.google.com/store/apps/details?id=in.co.dailycab',
+        iosStoreUrl: 'https://apps.apple.com/app/dailycab',
+        updateUrl: 'https://play.google.com/store/apps/details?id=in.co.dailycab',
         // Comparison baseline for passenger savings analytics
         alternativeTravelBaselinePerTrip: 1150, // average private cab share / multi-leg bus+auto cost
         popularCities: [
@@ -207,7 +230,8 @@
 
       rides: [],
       seatBookings: [],
-      parcelBookings: []
+      parcelBookings: [],
+      notifications: []
     };
   }
 
@@ -253,6 +277,8 @@
       pickupPoint: 'pickup_point',
       dropPoint: 'drop_point',
       viaPoints: 'via_points',
+      pickupSpots: 'pickup_spots',
+      dropSpots: 'drop_spots',
       capacity: 'capacity',
       pricePerSeat: 'price_per_seat',
       parcelEnabled: 'parcel_enabled',
@@ -310,7 +336,20 @@
       parcelCategories: 'parcel_categories',
       alternativeTravelBaselinePerTrip: 'alternative_travel_baseline_per_trip',
       popularCities: 'popular_cities',
-      routePoints: 'route_points'
+      routePoints: 'route_points',
+      rejectionReasons: 'rejection_reasons',
+      softUpdateEnabled: 'soft_update_enabled',
+      softUpdateVersionCode: 'soft_update_version_code',
+      forceUpdateEnabled: 'force_update_enabled',
+      forceUpdateVersionCode: 'force_update_version_code',
+      softUpdateMessage: 'soft_update_message',
+      forceUpdateMessage: 'force_update_message',
+      versionCode: 'version_code',
+      updatePolicy: 'update_policy',
+      updateMessage: 'update_message',
+      androidStoreUrl: 'android_store_url',
+      iosStoreUrl: 'ios_store_url',
+      updateUrl: 'update_url'
     }
   };
 
@@ -543,7 +582,16 @@
         cloudSnapshot[entry.col] = nextMap;
 
         if (upserts.length > 0) {
-          const { error } = await supabaseClient.from(entry.table).upsert(upserts);
+          let { error } = await supabaseClient.from(entry.table).upsert(upserts);
+          if (error && entry.table === 'rides' && /pickup_spots|drop_spots/.test(String(error.message || ''))) {
+            const fallbackUpserts = upserts.map(row => {
+              const copy = { ...row };
+              delete copy.pickup_spots;
+              delete copy.drop_spots;
+              return copy;
+            });
+            ({ error } = await supabaseClient.from(entry.table).upsert(fallbackUpserts));
+          }
           if (error) throw error;
           if (entry.table === 'seat_bookings' || entry.table === 'parcel_bookings') {
             touchedBookingOrParcel = true;
@@ -562,7 +610,24 @@
       const cfgRow = { id: 1, ...mapToDb(nextState.backendConfig || {}, SB_FIELD_MAPS.backendConfig) };
       const cfgSerialized = JSON.stringify(cfgRow);
       if (replaceAll || cloudSnapshot.backendConfig !== cfgSerialized) {
-        const { error } = await supabaseClient.from('backend_config').upsert(cfgRow);
+        let { error } = await supabaseClient.from('backend_config').upsert(cfgRow);
+        if (error && /rejection_reasons|soft_update_enabled|soft_update_version_code|force_update_enabled|force_update_version_code|soft_update_message|force_update_message|version_code|android_store_url|ios_store_url|update_policy|update_message|update_url/.test(String(error.message || ''))) {
+          const fallbackCfgRow = { ...cfgRow };
+          delete fallbackCfgRow.rejection_reasons;
+          delete fallbackCfgRow.soft_update_enabled;
+          delete fallbackCfgRow.soft_update_version_code;
+          delete fallbackCfgRow.force_update_enabled;
+          delete fallbackCfgRow.force_update_version_code;
+          delete fallbackCfgRow.soft_update_message;
+          delete fallbackCfgRow.force_update_message;
+          delete fallbackCfgRow.version_code;
+          delete fallbackCfgRow.android_store_url;
+          delete fallbackCfgRow.ios_store_url;
+          delete fallbackCfgRow.update_policy;
+          delete fallbackCfgRow.update_message;
+          delete fallbackCfgRow.update_url;
+          ({ error } = await supabaseClient.from('backend_config').upsert(fallbackCfgRow));
+        }
         if (error) throw error;
         cloudSnapshot.backendConfig = cfgSerialized;
       }
@@ -596,12 +661,26 @@
 
       const nextState = createSeedState();
       const seedRoutePoints = nextState.backendConfig.routePoints;
+      const seedRejectionReasons = nextState.backendConfig.rejectionReasons;
       nextState.users = [];
       nextState.rides = (ridesRes.data || []).map(r => mapFromDb(r, SB_FIELD_MAPS.rides));
       nextState.seatBookings = (seatRes.data || []).map(b => mapFromDb(b, SB_FIELD_MAPS.seatBookings));
       nextState.parcelBookings = (parcelRes.data || []).map(p => mapFromDb(p, SB_FIELD_MAPS.parcelBookings));
       if (cfgRes.data) {
-        nextState.backendConfig = mapFromDb(cfgRes.data, SB_FIELD_MAPS.backendConfig);
+        nextState.backendConfig = {
+          ...nextState.backendConfig,
+          ...mapFromDb(cfgRes.data, SB_FIELD_MAPS.backendConfig)
+        };
+        try {
+          const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+          if (cached && typeof cached === 'object') {
+            cached.backendConfig = nextState.backendConfig;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(cached));
+          }
+        } catch (e) {}
+      }
+      if (!Array.isArray(nextState.backendConfig.rejectionReasons) || nextState.backendConfig.rejectionReasons.length === 0) {
+        nextState.backendConfig.rejectionReasons = seedRejectionReasons;
       }
       if (!nextState.backendConfig.routePoints || Object.keys(nextState.backendConfig.routePoints).length === 0) {
         const grouped = {};
@@ -1387,7 +1466,12 @@
       if (error) return { ok: false, error: error.message, unreadCount: 0, notifications: [], devices: [] };
       return data || { ok: true, unreadCount: 0, notifications: [], devices: [] };
     }
-    return { ok: true, unreadCount: 0, notifications: [], devices: [] };
+    const localState = loadState();
+    const items = (Array.isArray(localState.notifications) ? localState.notifications : [])
+      .filter(n => n.userId === userId)
+      .slice(0, limit);
+    const unreadCount = items.filter(n => !n.isRead).length;
+    return { ok: true, unreadCount, notifications: items, devices: [] };
   }
 
   async function markNotificationsRead(userId, notificationId = null) {
@@ -1400,7 +1484,72 @@
       if (error) return { ok: false, error: error.message };
       return data || { ok: true };
     }
+    const localState = loadState();
+    if (Array.isArray(localState.notifications)) {
+      localState.notifications.forEach(n => {
+        if (n.userId === userId && (!notificationId || n.id === notificationId)) {
+          n.isRead = true;
+        }
+      });
+      saveState(localState);
+    }
     return { ok: true };
+  }
+
+  async function sendOfferNotification(actorId, payload) {
+    if (!actorId) return { ok: false, error: 'Please sign in as Admin first.' };
+    const title = String(payload?.title || '').trim();
+    const body = String(payload?.body || '').trim();
+    const promoCode = String(payload?.promoCode || '').trim();
+    const targetTab = String(payload?.targetTab || 'search').trim() || 'search';
+    const targetUserId = String(payload?.targetUserId || '').trim() || null;
+    if (!title || !body) {
+      return { ok: false, error: 'Offer title and message are required.' };
+    }
+
+    if (supabaseClient) {
+      const { data, error } = await supabaseClient.rpc('dailycab_send_offer_notification', {
+        p_actor_id: actorId,
+        p_target_user_id: targetUserId,
+        p_title: title,
+        p_body: body,
+        p_promo_code: promoCode || null,
+        p_target_tab: targetTab
+      });
+      if (error) return { ok: false, error: error.message };
+      if (data && data.ok && Array.isArray(data.notificationIds)) {
+        data.notificationIds.slice(0, 10).forEach(nid => {
+          flushPendingPushNotifications(nid).catch(() => {});
+        });
+      }
+      return data || { ok: false, error: 'Could not send offer.' };
+    }
+
+    const localState = loadState();
+    if (!Array.isArray(localState.notifications)) localState.notifications = [];
+    const recipients = targetUserId
+      ? (localState.users || []).filter(u => u.id === targetUserId)
+      : (localState.users || []).filter(u => u.role === 'passenger');
+    if (recipients.length === 0) {
+      return { ok: false, error: 'No matching active recipient found.' };
+    }
+    const nowIso = new Date().toISOString();
+    recipients.forEach(u => {
+      localState.notifications.unshift({
+        id: generateId('ntf'),
+        userId: u.id,
+        title,
+        body,
+        eventType: 'offer_promo',
+        referenceId: promoCode || null,
+        data: { targetTab, promoCode, source: 'admin_offer' },
+        isRead: false,
+        pushStatus: 'local',
+        createdAt: nowIso
+      });
+    });
+    saveState(localState);
+    return { ok: true, count: recipients.length };
   }
 
   async function sendTestPushNotification(userId) {
@@ -1485,9 +1634,143 @@
     return `${h}:${mStr} ${ampm}`;
   }
 
+  function buildAppConfigResponse(cfg, clientVersionCode = APP_META.versionCode, platform = 'web') {
+    const parsedClient = parseInt(clientVersionCode, 10);
+    const clientCode = Number.isFinite(parsedClient) ? parsedClient : APP_META.versionCode;
+    const rawLegacyPolicy = String(cfg?.updatePolicy || 'none').trim().toLowerCase();
+    const softEnabled = cfg?.softUpdateEnabled !== undefined
+      ? Boolean(cfg.softUpdateEnabled)
+      : (rawLegacyPolicy === 'soft');
+    const forceEnabled = cfg?.forceUpdateEnabled !== undefined
+      ? Boolean(cfg.forceUpdateEnabled)
+      : (rawLegacyPolicy === 'force');
+
+    const parsedSoft = parseInt(cfg?.softUpdateVersionCode ?? cfg?.versionCode ?? APP_META.versionCode, 10);
+    const softCode = Number.isFinite(parsedSoft) && parsedSoft > 0 ? parsedSoft : APP_META.versionCode;
+    const parsedForce = parseInt(cfg?.forceUpdateVersionCode ?? 25, 10);
+    const forceCode = Number.isFinite(parsedForce) && parsedForce > 0 ? parsedForce : 25;
+
+    const plat = String(platform || 'web').trim().toLowerCase() || 'web';
+    const isMobileNative = plat === 'android' || plat === 'ios';
+    const androidUrl = String(cfg?.androidStoreUrl || cfg?.updateUrl || 'https://play.google.com/store/apps/details?id=in.co.dailycab').trim();
+    const iosUrl = String(cfg?.iosStoreUrl || cfg?.updateUrl || 'https://apps.apple.com/app/dailycab').trim();
+    const storeUrl = plat === 'ios' ? iosUrl : androidUrl;
+
+    const softMsg = String(cfg?.softUpdateMessage || cfg?.updateMessage || 'A new update of DailyCab is available. Tap OK to continue.');
+    const forceMsg = String(cfg?.forceUpdateMessage || cfg?.updateMessage || 'Please update the DailyCab application from the store to continue.');
+
+    let updateType = 'none';
+    // Update prompts apply only to native Android (APK) and iOS (IPA) apps; web always loads latest
+    if (isMobileNative) {
+      if (forceEnabled && clientCode <= forceCode) {
+        updateType = 'force';
+      } else if (softEnabled && clientCode <= softCode) {
+        updateType = 'soft';
+      }
+    }
+
+    return {
+      ok: true,
+      clientVersionCode: clientCode,
+      versionCode: Math.max(softCode, forceCode),
+      softUpdateEnabled: softEnabled,
+      softUpdateVersionCode: softCode,
+      forceUpdateEnabled: forceEnabled,
+      forceUpdateVersionCode: forceCode,
+      platform: plat,
+      updatePolicy: forceEnabled ? 'force' : (softEnabled ? 'soft' : 'none'),
+      updateType,
+      softUpdate: updateType === 'soft',
+      forceUpdate: updateType === 'force',
+      updateMessage: updateType === 'force' ? forceMsg : softMsg,
+      softUpdateMessage: softMsg,
+      forceUpdateMessage: forceMsg,
+      androidStoreUrl: androidUrl,
+      iosStoreUrl: iosUrl,
+      storeUrl,
+      updateUrl: storeUrl,
+      rejectionReasons: Array.isArray(cfg?.rejectionReasons) && cfg.rejectionReasons.length ? cfg.rejectionReasons : [...REJECTION_REASONS],
+      bookingRules: Array.isArray(cfg?.bookingRules) ? cfg.bookingRules : [],
+      parcelRules: Array.isArray(cfg?.parcelRules) ? cfg.parcelRules : [],
+      routePoints: cfg?.routePoints || {}
+    };
+  }
+
+  async function fetchAppConfig(clientVersionCode = APP_META.versionCode, platform = 'web') {
+    const localCfg = loadState().backendConfig || createSeedState().backendConfig;
+    const parsedClient = parseInt(clientVersionCode, 10);
+    const effectiveCode = Number.isFinite(parsedClient) ? parsedClient : APP_META.versionCode;
+    const plat = String(platform || 'web').trim().toLowerCase() || 'web';
+    const isMobileNative = plat === 'android' || plat === 'ios';
+    const sb = getSupabaseConfig();
+    if (supabaseClient || (sb.config && sb.config.url && sb.config.anonKey && window.supabase && typeof window.supabase.createClient === 'function')) {
+      try {
+        const client = supabaseClient || window.supabase.createClient(sb.config.url, sb.config.anonKey);
+        const { data, error } = await client.rpc('dailycab_get_app_config', {
+          p_client_version_code: effectiveCode,
+          p_platform: plat
+        });
+        if (!error && data && data.ok) {
+          const androidUrl = data.android_store_url || data.store_url || localCfg.androidStoreUrl;
+          const iosUrl = data.ios_store_url || data.store_url || localCfg.iosStoreUrl;
+          const softMsg = data.soft_update_message || data.update_message || localCfg.softUpdateMessage;
+          const forceMsg = data.force_update_message || data.update_message || localCfg.forceUpdateMessage;
+          const resolvedType = isMobileNative ? (data.update_type || 'none') : 'none';
+          const resolvedSoft = isMobileNative && resolvedType === 'soft' && Boolean(data.soft_update);
+          const resolvedForce = isMobileNative && resolvedType === 'force' && Boolean(data.force_update);
+          try {
+            const cached = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+            if (cached && typeof cached === 'object' && cached.backendConfig) {
+              cached.backendConfig.softUpdateEnabled = Boolean(data.soft_update_enabled);
+              cached.backendConfig.softUpdateVersionCode = Number(data.soft_update_version_code ?? cached.backendConfig.softUpdateVersionCode ?? 30);
+              cached.backendConfig.forceUpdateEnabled = Boolean(data.force_update_enabled);
+              cached.backendConfig.forceUpdateVersionCode = Number(data.force_update_version_code ?? cached.backendConfig.forceUpdateVersionCode ?? 25);
+              cached.backendConfig.updatePolicy = data.update_policy || 'none';
+              cached.backendConfig.softUpdateMessage = softMsg;
+              cached.backendConfig.forceUpdateMessage = forceMsg;
+              cached.backendConfig.androidStoreUrl = androidUrl;
+              cached.backendConfig.iosStoreUrl = iosUrl;
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(cached));
+            }
+          } catch (e) {}
+          return {
+            ok: true,
+            clientVersionCode: data.client_version_code ?? effectiveCode,
+            versionCode: Number(data.version_code ?? localCfg.versionCode ?? APP_META.versionCode),
+            softUpdateEnabled: Boolean(data.soft_update_enabled),
+            softUpdateVersionCode: Number(data.soft_update_version_code ?? localCfg.softUpdateVersionCode ?? 30),
+            forceUpdateEnabled: Boolean(data.force_update_enabled),
+            forceUpdateVersionCode: Number(data.force_update_version_code ?? localCfg.forceUpdateVersionCode ?? 25),
+            platform: data.platform || plat,
+            updatePolicy: data.update_policy || 'none',
+            updateType: resolvedType,
+            softUpdate: resolvedSoft,
+            forceUpdate: resolvedForce,
+            updateMessage: resolvedForce ? forceMsg : softMsg,
+            softUpdateMessage: softMsg,
+            forceUpdateMessage: forceMsg,
+            androidStoreUrl: androidUrl,
+            iosStoreUrl: iosUrl,
+            storeUrl: data.store_url || (plat === 'ios' ? iosUrl : androidUrl),
+            updateUrl: data.update_url || data.store_url || (plat === 'ios' ? iosUrl : androidUrl),
+            rejectionReasons: Array.isArray(data.rejection_reasons) && data.rejection_reasons.length ? data.rejection_reasons : [...REJECTION_REASONS],
+            bookingRules: Array.isArray(data.booking_rules) ? data.booking_rules : localCfg.bookingRules,
+            parcelRules: Array.isArray(data.parcel_rules) ? data.parcel_rules : localCfg.parcelRules,
+            routePoints: data.route_points || localCfg.routePoints
+          };
+        }
+      } catch (e) {
+        // Fall through cleanly to local state config if RPC is unreachable
+      }
+    }
+    return buildAppConfigResponse(localCfg, effectiveCode, plat);
+  }
+
   window.DailyCabStore = {
     APP_META,
     MAHARASHTRA_CITIES,
+    REJECTION_REASONS,
+    fetchAppConfig,
     getOffsetDate,
     loadState,
     saveState,
@@ -1514,6 +1797,7 @@
     unregisterPushToken,
     listNotifications,
     markNotificationsRead,
+    sendOfferNotification,
     sendTestPushNotification,
     flushPendingPushNotifications,
     generateId,

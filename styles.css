@@ -1,30 +1,19 @@
 /* ============================================================
-   Daily Cab — Nature Green & Electric Future Blue Design System
-   Green: Eco-smart, natural, sustainable daily commute
-   Blue: Next-gen electric mobility, reliability, futuristic trust
+   Daily Cab — Unified App & Website Design System (Option 1)
+   Azure Blue (#2563EB) + Logo Leaf Green (#87C349) +
+   Logo Indigo (#162B56) + Cream (#F1EDE1) + Clean Light Surface
    ============================================================ */
 
 :root {
-  /* Nature Green (Eco, Sustainability, Freshness) */
-  --brand-emerald: #10b981;
-  --brand-emerald-dark: #059669;
-  --brand-emerald-light: #34d399;
-  --brand-emerald-mint: #ecfdf5;
-  --brand-emerald-glow: rgba(16, 185, 129, 0.35);
-
-  /* Electric Future Blue & Cyber Cyan (EV, Innovation, Tech) */
-  --brand-blue: #0284c7;
-  --brand-blue-dark: #0369a1;
-  --brand-cyber-blue: #2563eb;
-  --brand-cyan: #06b6d4;
-  --brand-cyan-light: #38bdf8;
-  --brand-cyan-glow: #00d2ff;
-
-  /* Deep Space Tech Navy (Futuristic Foundation) */
-  --brand-navy: #070f1e;
-  --brand-navy-card: #0b172a;
-  --brand-navy-light: #132238;
-  --brand-navy-dark: #040913;
+  --brand-blue: #2563eb;
+  --brand-blue-dark: #1d4ed8;
+  --brand-blue-deep: #162b56;
+  --brand-blue-light: #dbeafe;
+  --brand-blue-border: #93c5fd;
+  --brand-green: #87c349;
+  --brand-green-dark: #73b136;
+  --brand-green-light: #ecfccb;
+  --brand-cream: #f1ede1;
 }
 
 /* Smooth Scrolling & Typography */
@@ -40,104 +29,110 @@ html {
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--brand-navy);
+  background: #f1f5f9;
 }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, var(--brand-emerald-dark), var(--brand-blue));
-  border-radius: 4px;
+  background: #93c5fd;
+  border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--brand-cyan-glow);
+  background: var(--brand-blue);
 }
 
-/* Glassmorphism helpers with Bio-Electric Glow */
+/* Clean Card Surfaces matching DailyCab App (portal.html) */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(16, 185, 129, 0.2);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1.5px solid #bfdbfe;
+  box-shadow: 0 8px 22px -8px rgba(37, 99, 235, 0.14);
 }
 
 .glass-panel-dark {
-  background: rgba(11, 23, 42, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(56, 189, 248, 0.2);
+  background: #ffffff;
+  border: 1.5px solid #bfdbfe;
+  box-shadow: 0 8px 22px -8px rgba(37, 99, 235, 0.14);
 }
 
 .futuristic-card {
-  background: linear-gradient(145deg, rgba(11, 23, 42, 0.95) 0%, rgba(7, 15, 30, 0.98) 100%);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  box-shadow: 0 20px 45px -15px rgba(2, 132, 199, 0.25), 0 0 20px rgba(16, 185, 129, 0.1);
+  background: #ffffff;
+  border: 1.5px solid #93c5fd;
+  box-shadow: 0 12px 28px -10px rgba(37, 99, 235, 0.18), 0 4px 12px -4px rgba(22, 43, 86, 0.08);
 }
 
 /* Card hover transitions */
 .hover-lift {
-  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.28s ease;
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
 }
 .hover-lift:hover {
-  transform: translateY(-4px);
-  border-color: rgba(0, 210, 255, 0.4);
+  transform: translateY(-2px);
+  border-color: #2563eb;
+  box-shadow: 0 14px 30px -10px rgba(37, 99, 235, 0.2);
 }
 
-/* Futuristic Text Gradients */
+/* App Text Highlight */
 .text-future-gradient {
-  background: linear-gradient(135deg, #34d399 0%, #00d2ff 60%, #60a5fa 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #2563eb;
 }
 
 .text-eco-gradient {
-  background: linear-gradient(135deg, #10b981 0%, #34d399 50%, #06b6d4 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #3f6212;
 }
 
-/* Bio-Electric Badges */
+/* App Badges */
 .badge-eco-future {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 182, 212, 0.15) 100%);
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  color: #34d399;
+  background: #ecfccb;
+  border: 1px solid #bef264;
+  color: #3f6212;
 }
 
 .badge-electric-future {
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(37, 99, 235, 0.15) 100%);
-  border: 1px solid rgba(0, 210, 255, 0.35);
-  color: #00d2ff;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #2563eb;
 }
 
-/* High-tech Action Button */
+/* Primary Action Button matching DailyCab App */
 .btn-bio-electric {
-  background: linear-gradient(135deg, #10b981 0%, #0284c7 100%);
+  background: #2563eb;
   color: #ffffff;
-  transition: all 0.25s ease;
-  box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.35);
+  transition: all 0.2s ease;
+  box-shadow: 0 8px 20px -6px rgba(37, 99, 235, 0.35);
 }
 .btn-bio-electric:hover {
-  background: linear-gradient(135deg, #059669 0%, #0369a1 100%);
-  box-shadow: 0 15px 30px -5px rgba(6, 182, 212, 0.5);
+  background: #1d4ed8;
+  box-shadow: 0 10px 24px -6px rgba(37, 99, 235, 0.45);
   transform: translateY(-1px);
 }
 
-/* Futuristic Pulsing Auras */
-@keyframes bioElectricPulse {
-  0%, 100% {
-    box-shadow: 0 0 15px rgba(16, 185, 129, 0.25), 0 0 30px rgba(6, 182, 212, 0.15);
-  }
-  50% {
-    box-shadow: 0 0 25px rgba(16, 185, 129, 0.45), 0 0 45px rgba(0, 210, 255, 0.35);
-  }
+.btn-cab-green {
+  background: #87c349;
+  color: #162b56;
+  transition: all 0.2s ease;
+  box-shadow: 0 8px 18px -6px rgba(135, 195, 73, 0.4);
 }
-.glow-bio-electric {
-  animation: bioElectricPulse 3.5s ease-in-out infinite;
+.btn-cab-green:hover {
+  background: #73b136;
+  color: #ffffff;
 }
 
-/* Form input focus polish with Green/Blue aura */
+/* Form Input & Select Polish matching DailyCab App */
 input:focus, select:focus, textarea:focus {
   outline: none;
-  border-color: #10b981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25), 0 0 15px rgba(6, 182, 212, 0.2);
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+
+select {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  padding-right: 2.5rem !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 1rem 1rem;
+  cursor: pointer;
 }
 
 /* Accordion Animation */
@@ -150,18 +145,11 @@ input:focus, select:focus, textarea:focus {
   width: 4px;
 }
 #screen-history::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.05);
+  background: #f1f5f9;
 }
 #screen-history::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #10b981, #0284c7);
-  border-radius: 3px;
-}
-
-/* Respect user accessibility motion preference */
-@media (prefers-reduced-motion: reduce) {
-  .glow-bio-electric {
-    animation: none !important;
-  }
+  background: #93c5fd;
+  border-radius: 9999px;
 }
 
 /* Print styles for booking reference */

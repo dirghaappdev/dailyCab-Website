@@ -172,8 +172,8 @@
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
   
-  <!-- Custom Styles -->
-  <link rel="stylesheet" href="styles.css">
+  <!-- Custom Styles (Aligned with DailyCab App Option 1 Theme) -->
+  <link rel="stylesheet" href="styles.css?v=opt1_41">
 
   <script>
     tailwind.config = {
@@ -181,17 +181,20 @@
         extend: {
           colors: {
             brand: {
-              navy: '#0b1528',
-              navyLight: '#14223d',
-              navyDark: '#060d19',
-              blue: '#0284c7',
-              blueHover: '#0369a1',
-              cyan: '#06b6d4',
-              cyanLight: '#38bdf8',
-              cyanGlow: '#00d2ff',
-              emerald: '#10b981',
-              emeraldHover: '#059669',
-              coral: '#ff5722'
+              blue: '#2563eb',
+              blueDark: '#1d4ed8',
+              blueDeep: '#162b56',
+              blueLight: '#dbeafe',
+              green: '#87c349',
+              greenDark: '#73b136',
+              greenLight: '#ecfccb',
+              cream: '#f1ede1',
+              navy: '#162b56',
+              navyLight: '#1e3a6e',
+              navyDark: '#0f1f3d',
+              cyan: '#2563eb',
+              cyanLight: '#60a5fa',
+              emerald: '#10b981'
             }
           },
           fontFamily: {
@@ -203,115 +206,113 @@
     }
   </script>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-cyan selection:text-white">
+<body class="bg-slate-50 text-brand-blueDeep font-sans antialiased selection:bg-brand-green selection:text-brand-blueDeep">
 
   <!-- Top Announcement & Language Switcher Bar -->
-  <div class="bg-gradient-to-r from-slate-950 via-[#071728] to-[#04201c] text-white text-xs py-2 px-4 border-b border-emerald-500/25 shadow-sm sticky top-0 z-50">
+  <div class="bg-brand-blueDeep text-white text-xs py-2 px-4 border-b border-blue-900/50 shadow-sm sticky top-0 z-50">
     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
       <div class="flex items-center space-x-3">
-        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-950 shadow-sm animate-pulse" data-i18n="announcement_badge">
+        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-brand-green text-brand-blueDeep shadow-sm" data-i18n="announcement_badge">
           <i class="fa-solid fa-hourglass-half mr-1.5"></i> APP COMING SOON
         </span>
-        <span class="text-slate-300 font-medium text-xs" data-i18n="announcement_text">
+        <span class="text-blue-100 font-medium text-xs" data-i18n="announcement_text">
           Special Offer: Get ₹100 Off on Selected Rides! • App Coming Soon • Join VIP Waitlist
         </span>
       </div>
       <div class="flex items-center space-x-3">
         <!-- Multilingual Switcher -->
-        <div class="flex items-center bg-white/10 rounded-full p-0.5 border border-white/15 text-xs font-bold">
-          <button type="button" onclick="setLanguage('en')" class="lang-btn px-2.5 py-0.5 rounded-full transition active bg-brand-cyan text-brand-navy font-black shadow-sm" data-lang="en">
+        <div class="flex items-center bg-white/10 rounded-full p-0.5 border border-white/20 text-xs font-bold">
+          <button type="button" onclick="setLanguage('en')" class="lang-btn px-2.5 py-0.5 rounded-full transition active bg-brand-green text-brand-blueDeep font-black shadow-sm" data-lang="en">
             EN
           </button>
-          <button type="button" onclick="setLanguage('mr')" class="lang-btn px-2.5 py-0.5 rounded-full transition text-slate-300 hover:text-white font-semibold" data-lang="mr">
+          <button type="button" onclick="setLanguage('mr')" class="lang-btn px-2.5 py-0.5 rounded-full transition text-blue-100 hover:text-white font-semibold" data-lang="mr">
             मराठी
           </button>
-          <button type="button" onclick="setLanguage('hi')" class="lang-btn px-2.5 py-0.5 rounded-full transition text-slate-300 hover:text-white font-semibold" data-lang="hi">
+          <button type="button" onclick="setLanguage('hi')" class="lang-btn px-2.5 py-0.5 rounded-full transition text-blue-100 hover:text-white font-semibold" data-lang="hi">
             हिंदी
           </button>
         </div>
-        <span class="text-slate-600">|</span>
-        <a href="tel:9529657004" class="hover:text-brand-cyanLight transition flex items-center gap-1 font-semibold text-xs">
-          <i class="fa-solid fa-phone text-brand-cyan"></i> 9529657004
+        <span class="text-blue-300/40">|</span>
+        <a href="tel:9529657004" class="hover:text-brand-greenLight transition flex items-center gap-1 font-semibold text-xs">
+          <i class="fa-solid fa-phone text-brand-green"></i> 9529657004
         </a>
-        <span class="text-slate-600 hidden md:inline">|</span>
-        <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20would%20like%20to%20inquire%20about%20a%20ride." target="_blank" class="hover:text-emerald-300 transition hidden md:flex items-center gap-1 font-semibold text-emerald-400 text-xs">
-          <i class="fa-brands fa-whatsapp text-emerald-400 text-sm"></i> <span data-i18n="wa_support">WhatsApp Support</span>
+        <span class="text-blue-300/40 hidden md:inline">|</span>
+        <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20would%20like%20to%20inquire%20about%20a%20ride." target="_blank" class="hover:text-brand-greenLight transition hidden md:flex items-center gap-1 font-semibold text-brand-greenLight text-xs">
+          <i class="fa-brands fa-whatsapp text-brand-green text-sm"></i> <span data-i18n="wa_support">WhatsApp Support</span>
         </a>
       </div>
     </div>
   </div>
 
-  <!-- Main Navigation -->
-  <header class="sticky top-9 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b border-slate-100 transition-all">
+  <!-- Main Navigation (Matches DailyCab App Topbar) -->
+  <header class="sticky top-9 z-40 bg-white/95 backdrop-blur-md shadow-sm border-b-2 border-blue-100 transition-all">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-20">
-        <!-- Logo -->
-        <a href="#home" class="flex items-center gap-3 group">
-          <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-emerald-600 via-teal-600 to-sky-600 flex items-center justify-center text-white shadow-lg shadow-emerald-500/20 group-hover:scale-105 transition-transform">
-            <i class="fa-solid fa-taxi text-2xl text-white"></i>
+      <div class="flex items-center justify-between h-20 gap-3">
+        <!-- Brand Logo (Unified with DailyCab App) -->
+        <a href="#home" class="flex items-center gap-3 group shrink-0">
+          <div class="w-11 h-11 rounded-2xl bg-brand-cream border-2 border-blue-200 overflow-hidden shadow-sm group-hover:scale-105 transition-transform flex items-center justify-center">
+            <img src="assets/dailycab-logo.jpg" alt="Daily Cab Logo" class="w-full h-full object-cover">
           </div>
           <div>
-            <div class="font-display font-black text-2xl tracking-tight text-brand-navy flex items-center gap-1.5">
-              DAILY CAB
-              <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 shadow-sm shadow-emerald-500/50"></span>
+            <div class="font-display font-black text-2xl tracking-tight text-brand-blueDeep leading-none flex items-center gap-1.5">
+              daily cab
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-brand-green shadow-sm"></span>
             </div>
-            <div class="text-[11px] font-semibold text-sky-600 tracking-wider uppercase">
+            <div class="text-[10px] font-semibold text-slate-500 tracking-wider uppercase mt-0.5">
               Your Journey. Our Commitment.
             </div>
           </div>
         </a>
 
         <!-- Desktop Navigation Links -->
-        <nav class="hidden lg:flex items-center space-x-7">
-          <a href="#services" class="font-medium text-slate-700 hover:text-brand-blue hover:font-semibold transition" data-i18n="nav_services">Services</a>
-          <a href="#routes" class="font-medium text-slate-700 hover:text-brand-blue hover:font-semibold transition" data-i18n="nav_routes">Routes</a>
-          <a href="#why-us" class="font-medium text-slate-700 hover:text-brand-blue hover:font-semibold transition" data-i18n="nav_why_us">Why Us</a>
-          <a href="#fares" class="font-medium text-slate-700 hover:text-brand-blue hover:font-semibold transition" data-i18n="nav_fares">Fare Guide</a>
-          <a href="#faq" class="font-medium text-slate-700 hover:text-brand-blue hover:font-semibold transition" data-i18n="nav_faq">FAQs</a>
-          <a href="#contact" class="font-medium text-slate-700 hover:text-brand-blue hover:font-semibold transition" data-i18n="nav_contact">Contact</a>
+        <nav class="hidden lg:flex items-center space-x-6">
+          <a href="#services" class="font-semibold text-sm text-slate-600 hover:text-brand-blue transition" data-i18n="nav_services">Services</a>
+          <a href="#routes" class="font-semibold text-sm text-slate-600 hover:text-brand-blue transition" data-i18n="nav_routes">Routes</a>
+          <a href="#why-us" class="font-semibold text-sm text-slate-600 hover:text-brand-blue transition" data-i18n="nav_why_us">Why Us</a>
+          <a href="#fares" class="font-semibold text-sm text-slate-600 hover:text-brand-blue transition" data-i18n="nav_fares">Fare Guide</a>
+          <a href="#faq" class="font-semibold text-sm text-slate-600 hover:text-brand-blue transition" data-i18n="nav_faq">FAQs</a>
+          <a href="#contact" class="font-semibold text-sm text-slate-600 hover:text-brand-blue transition" data-i18n="nav_contact">Contact</a>
         </nav>
 
         <!-- CTA Buttons -->
         <div class="hidden sm:flex items-center space-x-3">
-          <!-- App Coming Soon Button -->
-          <a href="app.html" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-300 font-bold text-sm shadow-md transition flex items-center gap-2 border border-amber-400/40 hover:border-emerald-400 hover:text-emerald-300">
-            <i class="fa-solid fa-hourglass-half text-amber-400"></i>
+          <a href="app.html" class="px-4 py-2.5 rounded-xl badge-eco-future hover:bg-lime-100 font-bold text-xs transition flex items-center gap-1.5">
+            <i class="fa-solid fa-mobile-screen-button text-lime-700"></i>
             <span data-i18n="nav_get_app">App (Coming Soon)</span>
           </a>
-          <a href="#booking-section" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-blue-600 text-white font-bold text-sm shadow-lg shadow-emerald-500/20 hover:shadow-xl hover:from-emerald-600 hover:to-blue-700 transition-all flex items-center gap-2">
+          <a href="#booking-section" class="px-4 py-2.5 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider flex items-center gap-1.5">
             <i class="fa-solid fa-calendar-check"></i> <span data-i18n="nav_book_ride">Book Now</span>
           </a>
         </div>
 
         <!-- Mobile Menu Toggle Button -->
-        <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 transition focus:outline-none" aria-label="Toggle navigation">
-          <i class="fa-solid fa-bars text-xl" id="menu-icon"></i>
+        <button id="mobile-menu-btn" class="lg:hidden p-2 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep hover:bg-blue-100 transition focus:outline-none" aria-label="Toggle navigation">
+          <i class="fa-solid fa-bars text-lg" id="menu-icon"></i>
         </button>
       </div>
     </div>
 
     <!-- Mobile Drawer -->
-    <div id="mobile-menu" class="hidden lg:hidden border-t border-slate-100 bg-white px-4 pt-3 pb-6 shadow-xl transition-all">
-      <div class="flex flex-col space-y-3">
-        <!-- Dark Get App Tab in Mobile Drawer -->
-        <a href="app.html" class="mobile-nav-link px-4 py-3 rounded-xl font-bold text-white bg-brand-navy border border-brand-cyan/40 flex items-center justify-between shadow-lg">
+    <div id="mobile-menu" class="hidden lg:hidden border-t border-blue-100 bg-white px-4 pt-3 pb-6 shadow-xl transition-all">
+      <div class="flex flex-col space-y-2.5">
+        <a href="app.html" class="mobile-nav-link px-4 py-3 rounded-2xl font-bold text-brand-blueDeep bg-blue-50 border border-blue-200 flex items-center justify-between">
           <span class="flex items-center gap-2.5">
-            <i class="fa-solid fa-mobile-screen-button text-brand-cyan text-lg"></i>
-            <span data-i18n="nav_app">Daily Pune Cab Mobile App</span>
+            <i class="fa-solid fa-mobile-screen-button text-brand-blue text-lg"></i>
+            <span data-i18n="nav_app">DailyCab Mobile App</span>
           </span>
-          <span class="bg-brand-cyan text-brand-navy text-[10px] font-black px-2 py-0.5 rounded-full">NEW</span>
+          <span class="badge-eco-future text-[10px] font-black px-2 py-0.5 rounded-full">PREVIEW</span>
         </a>
-        <a href="#services" class="mobile-nav-link px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-slate-50" data-i18n="nav_services">Services</a>
-        <a href="#routes" class="mobile-nav-link px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-slate-50" data-i18n="nav_routes">Our Routes</a>
-        <a href="#why-us" class="mobile-nav-link px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-slate-50" data-i18n="nav_why_us">Why Choose Us</a>
-        <a href="#fares" class="mobile-nav-link px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-slate-50" data-i18n="nav_fares">Fares & Pricing</a>
-        <a href="#faq" class="mobile-nav-link px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-slate-50" data-i18n="nav_faq">Frequently Asked Questions</a>
-        <a href="#contact" class="mobile-nav-link px-3 py-2 rounded-lg font-medium text-slate-700 hover:bg-slate-50" data-i18n="nav_contact">Contact Us</a>
-        <div class="pt-4 border-t border-slate-100 flex flex-col gap-2">
-          <a href="tel:9529657004" class="w-full py-3 rounded-xl bg-slate-100 text-brand-navy text-center font-bold flex items-center justify-center gap-2">
+        <a href="#services" class="mobile-nav-link px-3 py-2 rounded-xl font-semibold text-slate-700 hover:bg-blue-50" data-i18n="nav_services">Services</a>
+        <a href="#routes" class="mobile-nav-link px-3 py-2 rounded-xl font-semibold text-slate-700 hover:bg-blue-50" data-i18n="nav_routes">Our Routes</a>
+        <a href="#why-us" class="mobile-nav-link px-3 py-2 rounded-xl font-semibold text-slate-700 hover:bg-blue-50" data-i18n="nav_why_us">Why Choose Us</a>
+        <a href="#fares" class="mobile-nav-link px-3 py-2 rounded-xl font-semibold text-slate-700 hover:bg-blue-50" data-i18n="nav_fares">Fares & Pricing</a>
+        <a href="#faq" class="mobile-nav-link px-3 py-2 rounded-xl font-semibold text-slate-700 hover:bg-blue-50" data-i18n="nav_faq">Frequently Asked Questions</a>
+        <a href="#contact" class="mobile-nav-link px-3 py-2 rounded-xl font-semibold text-slate-700 hover:bg-blue-50" data-i18n="nav_contact">Contact Us</a>
+        <div class="pt-3 border-t border-blue-100 flex flex-col gap-2">
+          <a href="tel:9529657004" class="w-full py-3 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep text-center font-bold flex items-center justify-center gap-2">
             <i class="fa-solid fa-phone text-brand-blue"></i> Call 9529657004
           </a>
-          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20a%20cab%20from%20Shrirampur%20to%20Pune." target="_blank" class="w-full py-3 rounded-xl bg-emerald-500 text-white text-center font-bold flex items-center justify-center gap-2">
+          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20a%20cab%20from%20Shrirampur%20to%20Pune." target="_blank" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-center font-bold flex items-center justify-center gap-2">
             <i class="fa-brands fa-whatsapp text-lg"></i> Instant WhatsApp Booking
           </a>
         </div>
@@ -319,83 +320,81 @@
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <section id="home" class="relative overflow-hidden bg-gradient-to-b from-[#060e1a] via-[#091527] to-slate-950 text-white pt-12 pb-24 lg:pt-16 lg:pb-32">
-    <!-- Glow Pattern -->
-    <div class="absolute inset-0 opacity-15 bg-[radial-gradient(#06b6d4_1px,transparent_1px)] [background-size:28px_28px]"></div>
-    <div class="absolute -top-40 -left-40 w-96 h-96 bg-emerald-500/20 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute top-1/3 -right-40 w-96 h-96 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute -bottom-20 left-1/3 w-80 h-80 bg-blue-600/15 rounded-full blur-3xl pointer-events-none"></div>
-    
+  <!-- Hero Section (Light Option 1 Surface Matching DailyCab App) -->
+  <section id="home" class="relative overflow-hidden bg-gradient-to-b from-blue-50/75 via-slate-50 to-white text-brand-blueDeep pt-10 pb-20 lg:pt-14 lg:pb-24">
+    <!-- Subtle App-Style Ambient Orbs -->
+    <div class="absolute -top-36 -left-32 w-96 h-96 bg-blue-200/40 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-lime-200/40 rounded-full blur-3xl pointer-events-none"></div>
+
     <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
         
         <!-- Left Hero Content -->
         <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
           
-          <!-- Badges & Pillars from Brochure + App Pill -->
+          <!-- Badges & Pillars -->
           <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
-            <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wider text-brand-cyanLight border border-white/15">
-              <span data-i18n="pill_comfortable"><i class="fa-solid fa-couch mr-1"></i> COMFORTABLE</span>
-              <span class="text-white/40">•</span>
-              <span data-i18n="pill_affordable"><i class="fa-solid fa-tag mr-1"></i> AFFORDABLE</span>
-              <span class="text-white/40">•</span>
-              <span data-i18n="pill_reliable"><i class="fa-solid fa-shield-halved mr-1"></i> RELIABLE</span>
+            <div class="inline-flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wider text-brand-blueDeep border border-blue-200 shadow-sm">
+              <span data-i18n="pill_comfortable"><i class="fa-solid fa-couch text-brand-blue mr-1"></i> COMFORTABLE</span>
+              <span class="text-slate-300">•</span>
+              <span data-i18n="pill_affordable"><i class="fa-solid fa-tag text-brand-blue mr-1"></i> AFFORDABLE</span>
+              <span class="text-slate-300">•</span>
+              <span data-i18n="pill_reliable"><i class="fa-solid fa-shield-halved text-lime-700 mr-1"></i> RELIABLE</span>
             </div>
-            <a href="app.html" class="inline-flex items-center gap-1.5 bg-gradient-to-r from-amber-500 via-teal-600 to-cyan-600 text-white font-bold text-xs px-3 py-1.5 rounded-full shadow-lg shadow-amber-500/20 hover:scale-105 transition-all" data-i18n="pill_app_live">
-              <i class="fa-solid fa-hourglass-half text-amber-200"></i> App Coming Soon • VIP Waitlist
+            <a href="app.html" class="inline-flex items-center gap-1.5 badge-eco-future font-bold text-xs px-3 py-1.5 rounded-full shadow-sm hover:scale-105 transition-all" data-i18n="pill_app_live">
+              <i class="fa-solid fa-hourglass-half text-amber-600"></i> App Coming Soon • VIP Waitlist
             </a>
           </div>
 
-          <h1 class="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.12]" data-i18n="hero_title">
+          <h1 class="font-display font-black text-4xl sm:text-5xl lg:text-6xl tracking-tight leading-[1.12] text-brand-blueDeep" data-i18n="hero_title">
             Shrirampur ⇄ Pune <br>
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-cyan via-sky-300 to-blue-200">
+            <span class="text-brand-blue">
               Daily Cab & Sharing
             </span>
           </h1>
 
-          <p class="text-slate-300 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 font-normal leading-relaxed" data-i18n="hero_desc">
-            Welcome to <strong class="text-white font-semibold">Daily Pune Cab</strong> – your travel partner for convenient and comfortable journeys between Shrirampur and Pune. Introducing our <strong class="text-brand-cyan font-semibold">new mobile application</strong> for 1-tap booking, complete ride history, and live tracking.
+          <p class="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto lg:mx-0 font-normal leading-relaxed" data-i18n="hero_desc">
+            Welcome to <strong class="text-brand-blueDeep font-bold">DailyCab (Daily Pune Cab)</strong> – your travel partner for convenient and comfortable journeys between Shrirampur and Pune. Introducing our <strong class="text-brand-blue font-semibold">mobile application</strong> for 1-tap booking, complete ride history, and live tracking.
           </p>
 
-          <!-- Hero VIP Waitlist Pre-Registration Card -->
-          <div class="p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-slate-900/90 via-[#071d2b]/85 to-[#04201c]/85 border-2 border-emerald-400/40 shadow-2xl backdrop-blur-md text-left relative overflow-hidden">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <!-- Hero VIP Waitlist Pre-Registration Card (Matches portal.js card) -->
+          <div class="futuristic-card p-5 rounded-3xl text-left relative overflow-hidden">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
               <div class="flex items-center gap-2">
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400 text-slate-950 shadow-sm animate-pulse">
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider badge-eco-future">
                   <i class="fa-solid fa-hourglass-half"></i> APP COMING SOON
                 </span>
-                <span class="text-xs font-black text-white" data-i18n="hero_vip_badge">
+                <span class="text-xs font-black text-brand-blueDeep" data-i18n="hero_vip_badge">
                   Join VIP Waitlist
                 </span>
               </div>
-              <span class="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
+              <span class="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
                 <i class="fa-solid fa-gift"></i> <span data-i18n="hero_vip_offer">Get ₹100 Off on Selected Rides</span>
               </span>
             </div>
 
-            <p class="text-xs text-slate-300 mb-3 leading-relaxed" data-i18n="hero_vip_desc">
-              Be first to get the Daily Cab app when live on Google Play & App Store! Enter your mobile number for instant alert & ₹100 off on selected rides:
+            <p class="text-xs text-slate-600 mb-3 leading-relaxed" data-i18n="hero_vip_desc">
+              Be first to get the DailyCab app when live on Google Play & App Store! Enter your mobile number for instant alert & ₹100 off on selected rides:
             </p>
 
             <form onsubmit="handleNotifySubmit(event, 'hero-vip-input', 'hero-vip-success')" class="space-y-2">
               <div class="flex flex-col sm:flex-row gap-2">
                 <div class="relative flex-1">
-                  <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-400">
+                  <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-blue">
                     <i class="fa-solid fa-mobile-screen"></i>
                   </div>
-                  <input type="text" id="hero-vip-input" required placeholder="Enter Mobile Number or Email ID" data-i18n-placeholder="hero_vip_placeholder" class="w-full text-xs pl-10 pr-3 py-2.5 bg-slate-950/90 border border-slate-700 rounded-xl text-white placeholder-slate-400 focus:ring-2 focus:ring-emerald-400 focus:outline-none">
+                  <input type="text" id="hero-vip-input" required placeholder="Enter Mobile Number or Email ID" data-i18n-placeholder="hero_vip_placeholder" class="w-full text-xs pl-10 pr-3 py-2.5 bg-slate-50 border border-blue-200 rounded-xl text-slate-900 placeholder-slate-400">
                 </div>
-                <button type="submit" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs uppercase tracking-wider transition whitespace-nowrap shadow-md flex items-center justify-center gap-1.5" data-i18n="hero_vip_btn">
+                <button type="submit" class="px-5 py-2.5 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider transition whitespace-nowrap flex items-center justify-center gap-1.5" data-i18n="hero_vip_btn">
                   <i class="fa-solid fa-bell mr-1"></i> Notify Me When Live
                 </button>
               </div>
               <div id="hero-vip-success" class="hidden mt-2"></div>
             </form>
             
-            <div class="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-400">
-              <span class="flex items-center gap-1"><i class="fa-solid fa-shield-halved text-emerald-400"></i> Free pre-registration</span>
-              <a href="app.html" class="text-cyan-300 hover:text-white font-semibold flex items-center gap-1 transition" data-i18n="explore_app">
+            <div class="mt-3 pt-2.5 border-t border-blue-100 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span class="flex items-center gap-1"><i class="fa-solid fa-shield-halved text-lime-700"></i> Free pre-registration</span>
+              <a href="app.html" class="text-brand-blueDeep hover:text-brand-blue font-semibold flex items-center gap-1 transition" data-i18n="explore_app">
                 Preview App Features <i class="fa-solid fa-chevron-right text-[9px]"></i>
               </a>
             </div>
@@ -403,41 +402,41 @@
 
           <!-- Core Highlights List -->
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1 text-left">
-            <div class="flex items-center space-x-2 bg-white/5 border border-white/10 p-2.5 rounded-xl">
-              <div class="text-brand-cyan text-lg"><i class="fa-solid fa-user-group"></i></div>
+            <div class="flex items-center space-x-2.5 bg-white border border-blue-200 p-3 rounded-2xl shadow-sm">
+              <div class="w-9 h-9 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center text-base shrink-0"><i class="fa-solid fa-user-group"></i></div>
               <div class="text-xs">
-                <div class="font-bold text-white" data-i18n="badge_sharing">Seat Sharing</div>
-                <div class="text-slate-400" data-i18n="badge_sharing_sub">Affordable Per-Seat</div>
+                <div class="font-bold text-brand-blueDeep" data-i18n="badge_sharing">Seat Sharing</div>
+                <div class="text-slate-500" data-i18n="badge_sharing_sub">Affordable Per-Seat</div>
               </div>
             </div>
-            <div class="flex items-center space-x-2 bg-white/5 border border-white/10 p-2.5 rounded-xl">
-              <div class="text-brand-cyan text-lg"><i class="fa-solid fa-car-side"></i></div>
+            <div class="flex items-center space-x-2.5 bg-white border border-blue-200 p-3 rounded-2xl shadow-sm">
+              <div class="w-9 h-9 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center text-base shrink-0"><i class="fa-solid fa-car-side"></i></div>
               <div class="text-xs">
-                <div class="font-bold text-white" data-i18n="badge_private">Private Cabs</div>
-                <div class="text-slate-400" data-i18n="badge_private_sub">Doorstep Pickup</div>
+                <div class="font-bold text-brand-blueDeep" data-i18n="badge_private">Private Cabs</div>
+                <div class="text-slate-500" data-i18n="badge_private_sub">Doorstep Pickup</div>
               </div>
             </div>
-            <div class="flex items-center space-x-2 bg-white/5 border border-white/10 p-2.5 rounded-xl col-span-2 sm:col-span-1">
-              <div class="text-brand-cyan text-lg"><i class="fa-solid fa-plane-departure"></i></div>
+            <div class="flex items-center space-x-2.5 bg-white border border-blue-200 p-3 rounded-2xl shadow-sm col-span-2 sm:col-span-1">
+              <div class="w-9 h-9 rounded-xl bg-lime-50 text-lime-700 flex items-center justify-center text-base shrink-0"><i class="fa-solid fa-plane-departure"></i></div>
               <div class="text-xs">
-                <div class="font-bold text-white" data-i18n="badge_airport">Airport Transfers</div>
-                <div class="text-slate-400" data-i18n="badge_airport_sub">Pune International</div>
+                <div class="font-bold text-brand-blueDeep" data-i18n="badge_airport">Airport Transfers</div>
+                <div class="text-slate-500" data-i18n="badge_airport_sub">Pune International</div>
               </div>
             </div>
           </div>
 
           <!-- Trust Bar -->
-          <div class="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-sm text-slate-300">
+          <div class="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-6 text-sm text-slate-600 font-medium">
             <div class="flex items-center gap-2">
-              <i class="fa-solid fa-clock-rotate-left text-brand-cyan"></i>
+              <i class="fa-solid fa-clock-rotate-left text-brand-blue"></i>
               <span data-i18n="trust_timings">Fixed Daily Timings</span>
             </div>
             <div class="flex items-center gap-2">
-              <i class="fa-solid fa-certificate text-brand-cyan"></i>
+              <i class="fa-solid fa-certificate text-brand-blue"></i>
               <span data-i18n="trust_drivers">Experienced Drivers</span>
             </div>
             <div class="flex items-center gap-2">
-              <i class="fa-solid fa-thumbs-up text-brand-cyan"></i>
+              <i class="fa-solid fa-thumbs-up text-lime-700"></i>
               <span data-i18n="trust_sanitized">100% Sanitized & AC</span>
             </div>
           </div>
@@ -445,22 +444,22 @@
 
         <!-- Right: Interactive Booking & Fare Inquiry Card -->
         <div class="lg:col-span-5" id="booking-section">
-          <div class="bg-white rounded-3xl p-6 sm:p-8 text-slate-800 shadow-2xl border-2 border-emerald-500/30 relative shadow-emerald-500/5">
-            <div class="absolute -top-3.5 right-6 bg-gradient-to-r from-brand-blue to-cyan-500 text-white font-bold text-xs uppercase tracking-wider px-3 py-1 rounded-full shadow-md" data-i18n="booking_quick_badge">
+          <div class="futuristic-card rounded-3xl p-6 sm:p-8 text-slate-800 relative">
+            <div class="absolute -top-3.5 right-6 bg-brand-blue text-white font-bold text-xs uppercase tracking-wider px-3.5 py-1 rounded-full shadow-md" data-i18n="booking_quick_badge">
               <i class="fa-solid fa-bolt mr-1"></i> Quick Booking
             </div>
 
             <div class="mb-5">
-              <h2 class="font-display font-bold text-2xl text-brand-navy" data-i18n="booking_heading">Book Your Journey</h2>
+              <h2 class="font-display font-bold text-2xl text-brand-blueDeep" data-i18n="booking_heading">Book Your Journey</h2>
               <p class="text-slate-500 text-xs" data-i18n="booking_sub">Fill details for instant WhatsApp booking & fare estimate</p>
             </div>
 
             <!-- Booking Type Tabs -->
-            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl mb-4 text-xs font-semibold">
-              <button type="button" id="tab-sharing" class="booking-tab active py-2 rounded-lg text-center transition bg-brand-navy text-white shadow-sm font-semibold" onclick="setBookingType('Seat Sharing')" data-i18n="tab_seat_sharing">
+            <div class="grid grid-cols-2 gap-2 p-1 bg-blue-50/80 border border-blue-100 rounded-xl mb-4 text-xs font-semibold">
+              <button type="button" id="tab-sharing" class="booking-tab active py-2 rounded-lg text-center transition bg-brand-blue text-white shadow-sm font-semibold" onclick="setBookingType('Seat Sharing')" data-i18n="tab_seat_sharing">
                 <i class="fa-solid fa-users mr-1"></i> Book Seat
               </button>
-              <button type="button" id="tab-private" class="booking-tab py-2 rounded-lg text-center transition text-slate-600 hover:text-brand-navy font-semibold" onclick="setBookingType('Private Cab')" data-i18n="tab_private_cab">
+              <button type="button" id="tab-private" class="booking-tab py-2 rounded-lg text-center transition text-slate-600 hover:text-brand-blueDeep font-semibold" onclick="setBookingType('Private Cab')" data-i18n="tab_private_cab">
                 <i class="fa-solid fa-car mr-1"></i> Private Cab
               </button>
             </div>
@@ -473,7 +472,7 @@
                 <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lbl_select_route">
                   <i class="fa-solid fa-route text-brand-blue mr-1"></i> Select Route
                 </label>
-                <select id="route-select" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-blue focus:outline-none transition" onchange="updateRouteDetails()">
+                <select id="route-select" class="w-full text-xs font-medium bg-slate-50 border border-blue-200 rounded-xl px-3 py-2.5 text-slate-900" onchange="updateRouteDetails()">
                   <option value="Shrirampur - Sangamner - Pune">Shrirampur ➔ Sangamner ➔ Pune (NH 60)</option>
                   <option value="Shrirampur - Rahuri - Ahilyanagar - Pune">Shrirampur ➔ Rahuri ➔ Ahilyanagar ➔ Pune</option>
                   <option value="Pune - Sangamner - Shrirampur">Pune ➔ Sangamner ➔ Shrirampur</option>
@@ -488,11 +487,11 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lbl_pickup_point">Pickup Point</label>
-                  <input type="text" id="pickup-point" placeholder="e.g. Shrirampur Bus Stand" data-i18n-placeholder="ph_pickup_point" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-blue focus:outline-none">
+                  <input type="text" id="pickup-point" placeholder="e.g. Shrirampur Bus Stand" data-i18n-placeholder="ph_pickup_point" required class="w-full text-xs bg-slate-50 border border-blue-200 rounded-xl px-3 py-2.5 text-slate-900">
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lbl_drop_point">Drop Point</label>
-                  <input type="text" id="drop-point" placeholder="e.g. Viman Nagar / Swargate" data-i18n-placeholder="ph_drop_point" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-blue focus:outline-none">
+                  <input type="text" id="drop-point" placeholder="e.g. Viman Nagar / Swargate" data-i18n-placeholder="ph_drop_point" required class="w-full text-xs bg-slate-50 border border-blue-200 rounded-xl px-3 py-2.5 text-slate-900">
                 </div>
               </div>
 
@@ -500,11 +499,11 @@
               <div class="grid grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lbl_travel_date">Travel Date</label>
-                  <input type="date" id="travel-date" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-blue focus:outline-none">
+                  <input type="date" id="travel-date" required class="w-full text-xs bg-slate-50 border border-blue-200 rounded-xl px-3 py-2.5 text-slate-900">
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1" id="seats-label" data-i18n="lbl_seats_needed">Seats Required</label>
-                  <select id="passengers" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-blue focus:outline-none">
+                  <select id="passengers" class="w-full text-xs bg-slate-50 border border-blue-200 rounded-xl px-3 py-2.5 text-slate-900">
                     <option value="1 Seat">1 Seat</option>
                     <option value="2 Seats">2 Seats</option>
                     <option value="3 Seats">3 Seats</option>
@@ -518,16 +517,16 @@
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lbl_customer_name">Your Name</label>
-                  <input type="text" id="customer-name" placeholder="Full Name" data-i18n-placeholder="ph_customer_name" required class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-blue focus:outline-none">
+                  <input type="text" id="customer-name" placeholder="Full Name" data-i18n-placeholder="ph_customer_name" required class="w-full text-xs bg-slate-50 border border-blue-200 rounded-xl px-3 py-2.5 text-slate-900">
                 </div>
                 <div>
                   <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lbl_customer_phone">Phone Number</label>
-                  <input type="tel" id="customer-phone" placeholder="10-digit mobile" data-i18n-placeholder="ph_customer_phone" required pattern="[0-9]{10}" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-blue focus:outline-none">
+                  <input type="tel" id="customer-phone" placeholder="10-digit mobile" data-i18n-placeholder="ph_customer_phone" required pattern="[0-9]{10}" class="w-full text-xs bg-slate-50 border border-blue-200 rounded-xl px-3 py-2.5 text-slate-900">
                 </div>
               </div>
 
               <!-- Route Estimate Note -->
-              <div class="bg-sky-50 border border-sky-200 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-sky-900">
+              <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 flex items-start gap-2 text-[11px] text-brand-blueDeep">
                 <i class="fa-solid fa-circle-info text-brand-blue mt-0.5"></i>
                 <div id="route-fare-hint">
                   <strong>Estimated Seat Fare:</strong> Approx. ₹500 - ₹600 per seat. Instant confirmation on WhatsApp!
@@ -535,17 +534,17 @@
               </div>
 
               <!-- Promotional Offer Banner -->
-              <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-cyan-50 border border-emerald-300 rounded-xl p-2.5 flex items-center justify-center gap-2 text-xs font-bold text-emerald-800 shadow-sm">
-                <i class="fa-solid fa-tag text-emerald-600"></i>
+              <div class="badge-eco-future rounded-xl p-2.5 flex items-center justify-center gap-2 text-xs font-bold shadow-sm">
+                <i class="fa-solid fa-tag text-lime-700"></i>
                 <span data-i18n="booking_offer_badge">Get ₹100 OFF on selected rides!</span>
               </div>
 
               <!-- Submit Buttons -->
               <div class="pt-2 flex flex-col gap-2">
-                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2" data-i18n="btn_submit_wa">
+                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2" data-i18n="btn_submit_wa">
                   <i class="fa-brands fa-whatsapp text-lg"></i> Book on WhatsApp (Fastest)
                 </button>
-                <a href="tel:9529657004" class="w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-brand-navy font-semibold text-xs text-center transition flex items-center justify-center gap-2" data-i18n="btn_call_now_form">
+                <a href="tel:9529657004" class="w-full py-2.5 rounded-xl bg-blue-50 border border-blue-200 hover:bg-blue-100 text-brand-blueDeep font-semibold text-xs text-center transition flex items-center justify-center gap-2" data-i18n="btn_call_now_form">
                   <i class="fa-solid fa-phone text-brand-blue"></i> Or Call Now: 9529657004
                 </a>
               </div>
@@ -558,11 +557,11 @@
   </section>
 
   <!-- Key Statistics Banner -->
-  <section class="bg-white border-b border-slate-200 py-6">
+  <section class="bg-white border-y border-blue-100 py-6">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-slate-100">
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-6 text-center divide-y md:divide-y-0 md:divide-x divide-blue-100">
         <div class="pt-2 md:pt-0">
-          <div class="text-3xl font-display font-black text-brand-navy" data-i18n="stat_daily_title">Daily</div>
+          <div class="text-3xl font-display font-black text-brand-blueDeep" data-i18n="stat_daily_title">Daily</div>
           <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1" data-i18n="stat_daily_sub">Shrirampur ⇄ Pune Trips</div>
         </div>
         <div class="pt-2 md:pt-0">
@@ -570,11 +569,11 @@
           <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1" data-i18n="stat_phone_sub">24/7 Booking & WhatsApp</div>
         </div>
         <div class="pt-2 md:pt-0">
-          <div class="text-3xl font-display font-black text-brand-navy" data-i18n="stat_app_title">Mobile App</div>
+          <div class="text-3xl font-display font-black text-brand-blueDeep" data-i18n="stat_app_title">Mobile App</div>
           <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1" data-i18n="stat_app_sub">Ride History & Live Tracking</div>
         </div>
         <div class="pt-2 md:pt-0">
-          <div class="text-3xl font-display font-black text-brand-navy" data-i18n="stat_clean_title">100%</div>
+          <div class="text-3xl font-display font-black text-lime-700" data-i18n="stat_clean_title">100%</div>
           <div class="text-xs font-semibold text-slate-500 uppercase tracking-wider mt-1" data-i18n="stat_clean_sub">Clean, AC Vehicles</div>
         </div>
       </div>
@@ -586,11 +585,11 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
       <!-- Section Header -->
-      <div class="text-center max-w-3xl mx-auto mb-16">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-100 text-brand-blue mb-3" data-i18n="services_pill">
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-electric-future mb-3" data-i18n="services_pill">
           <i class="fa-solid fa-car"></i> What We Offer
         </div>
-        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-brand-navy" data-i18n="services_title">
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-brand-blueDeep" data-i18n="services_title">
           Our Comprehensive Services
         </h2>
         <p class="mt-3 text-slate-600 text-sm sm:text-base" data-i18n="services_sub">
@@ -602,144 +601,144 @@
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
 
         <!-- Service 1: Seat Sharing -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 flex flex-col justify-between group hover:-translate-y-1">
+        <div class="glass-panel-dark hover-lift rounded-3xl p-6 flex flex-col justify-between group">
           <div>
-            <div class="w-14 h-14 rounded-2xl bg-sky-50 text-brand-blue flex items-center justify-center text-2xl mb-5 group-hover:bg-brand-navy group-hover:text-brand-cyan transition-colors">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-brand-blue flex items-center justify-center text-xl mb-5 group-hover:bg-brand-blue group-hover:text-white transition-colors">
               <i class="fa-solid fa-users"></i>
             </div>
-            <div class="text-xs font-bold uppercase tracking-wider text-sky-600 mb-1" data-i18n="srv1_badge">Option 1</div>
-            <h3 class="font-display font-bold text-xl text-brand-navy mb-3" data-i18n="srv1_title">1. Seat Sharing</h3>
+            <div class="text-xs font-bold uppercase tracking-wider text-brand-blue mb-1" data-i18n="srv1_badge">Option 1</div>
+            <h3 class="font-display font-bold text-xl text-brand-blueDeep mb-3" data-i18n="srv1_title">1. Seat Sharing</h3>
             <p class="text-xs text-slate-500 mb-4" data-i18n="srv1_desc">
               Budget-friendly and highly convenient option for single travelers and regular commuters.
             </p>
             <ul class="space-y-2.5 text-xs text-slate-600 mb-6">
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv1_f1"><strong>Affordable per-seat travel</strong> without paying for the whole car</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv1_f2"><strong>Convenient pickup & drop points</strong> along major junctions</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv1_f3"><strong>Advance seat booking</strong> guarantees your confirmed seat</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv1_f4"><strong>Ideal for daily commuters</strong>, students & solo professionals</span>
               </li>
             </ul>
           </div>
-          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20a%20Seat%20Sharing%20ride." target="_blank" class="w-full py-2.5 rounded-xl bg-slate-100 text-brand-navy font-bold text-xs hover:bg-brand-blue hover:text-white transition text-center flex items-center justify-center gap-1.5" data-i18n="srv1_btn">
+          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20a%20Seat%20Sharing%20ride." target="_blank" class="w-full py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep font-bold text-xs hover:bg-brand-blue hover:text-white transition text-center flex items-center justify-center gap-1.5" data-i18n="srv1_btn">
             <span>Book Seat</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
         </div>
 
         <!-- Service 2: Private Cab Booking -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 border-2 border-brand-blue/30 flex flex-col justify-between group hover:-translate-y-1 relative">
-          <div class="absolute -top-3 left-6 bg-gradient-to-r from-brand-blue to-cyan-500 text-white font-extrabold text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full shadow" data-i18n="srv2_popular">
+        <div class="futuristic-card hover-lift rounded-3xl p-6 flex flex-col justify-between group relative">
+          <div class="absolute -top-3 left-6 bg-brand-blue text-white font-extrabold text-[10px] uppercase tracking-wider px-3 py-0.5 rounded-full shadow" data-i18n="srv2_popular">
             Most Popular
           </div>
           <div>
-            <div class="w-14 h-14 rounded-2xl bg-brand-navy text-brand-cyan flex items-center justify-center text-2xl mb-5 group-hover:scale-105 transition-transform">
+            <div class="w-12 h-12 rounded-2xl bg-brand-blue text-white flex items-center justify-center text-xl mb-5 shadow-md group-hover:scale-105 transition-transform">
               <i class="fa-solid fa-car-side"></i>
             </div>
             <div class="text-xs font-bold uppercase tracking-wider text-brand-blue mb-1" data-i18n="srv2_badge">Option 2</div>
-            <h3 class="font-display font-bold text-xl text-brand-navy mb-3" data-i18n="srv2_title">2. Private Cab Booking</h3>
+            <h3 class="font-display font-bold text-xl text-brand-blueDeep mb-3" data-i18n="srv2_title">2. Private Cab Booking</h3>
             <p class="text-xs text-slate-500 mb-4" data-i18n="srv2_desc">
               Enjoy total privacy, spacious luggage room, and flexible timings with a full vehicle booking.
             </p>
             <ul class="space-y-2.5 text-xs text-slate-600 mb-6">
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv2_f1"><strong>Book an entire vehicle</strong> (Sedan or SUV) exclusively</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv2_f2"><strong>Family & group transportation</strong> with supreme comfort</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv2_f3"><strong>Flexible pickup and drop</strong> right at your doorstep</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv2_f4"><strong>One-way and round-trip</strong> bookings available anytime</span>
               </li>
             </ul>
           </div>
-          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20a%20Private%20Cab%20(Full%20Car)." target="_blank" class="w-full py-2.5 rounded-xl bg-brand-navy text-white font-bold text-xs hover:bg-brand-blue transition text-center flex items-center justify-center gap-1.5 shadow-sm" data-i18n="srv2_btn">
+          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20a%20Private%20Cab%20(Full%20Car)." target="_blank" class="w-full py-2.5 rounded-xl btn-bio-electric font-bold text-xs text-center flex items-center justify-center gap-1.5" data-i18n="srv2_btn">
             <span>Book Private Cab</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
         </div>
 
         <!-- Service 3: Outstation Travel -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 flex flex-col justify-between group hover:-translate-y-1">
+        <div class="glass-panel-dark hover-lift rounded-3xl p-6 flex flex-col justify-between group">
           <div>
-            <div class="w-14 h-14 rounded-2xl bg-sky-50 text-brand-blue flex items-center justify-center text-2xl mb-5 group-hover:bg-brand-navy group-hover:text-brand-cyan transition-colors">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-brand-blue flex items-center justify-center text-xl mb-5 group-hover:bg-brand-blue group-hover:text-white transition-colors">
               <i class="fa-solid fa-map-location-dot"></i>
             </div>
-            <div class="text-xs font-bold uppercase tracking-wider text-sky-600 mb-1" data-i18n="srv3_badge">Option 3</div>
-            <h3 class="font-display font-bold text-xl text-brand-navy mb-3" data-i18n="srv3_title">3. Outstation Travel</h3>
+            <div class="text-xs font-bold uppercase tracking-wider text-brand-blue mb-1" data-i18n="srv3_badge">Option 3</div>
+            <h3 class="font-display font-bold text-xl text-brand-blueDeep mb-3" data-i18n="srv3_title">3. Outstation Travel</h3>
             <p class="text-xs text-slate-500 mb-4" data-i18n="srv3_desc">
               Customized travel packages for family vacations, temple darshans, and weekend escapes.
             </p>
             <ul class="space-y-2.5 text-xs text-slate-600 mb-6">
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv3_f1"><strong>Family trips & pilgrimages</strong> (Shirdi, Nashik, Trimbak)</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv3_f2"><strong>Business travel</strong> to Mumbai, Pune, Chakan industrial hub</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv3_f3"><strong>Weekend journeys</strong> & leisure holiday tours</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv3_f4"><strong>Custom travel packages</strong> tailored to your schedule</span>
               </li>
             </ul>
           </div>
-          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20am%20interested%20in%20an%20Outstation%20Travel%20package." target="_blank" class="w-full py-2.5 rounded-xl bg-slate-100 text-brand-navy font-bold text-xs hover:bg-brand-blue hover:text-white transition text-center flex items-center justify-center gap-1.5" data-i18n="srv3_btn">
+          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20am%20interested%20in%20an%20Outstation%20Travel%20package." target="_blank" class="w-full py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep font-bold text-xs hover:bg-brand-blue hover:text-white transition text-center flex items-center justify-center gap-1.5" data-i18n="srv3_btn">
             <span>Inquire Outstation</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
         </div>
 
         <!-- Service 4: Corporate Travel -->
-        <div class="bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 flex flex-col justify-between group hover:-translate-y-1">
+        <div class="glass-panel-dark hover-lift rounded-3xl p-6 flex flex-col justify-between group">
           <div>
-            <div class="w-14 h-14 rounded-2xl bg-sky-50 text-brand-blue flex items-center justify-center text-2xl mb-5 group-hover:bg-brand-navy group-hover:text-brand-cyan transition-colors">
+            <div class="w-12 h-12 rounded-2xl bg-lime-50 border border-lime-200 text-lime-700 flex items-center justify-center text-xl mb-5 group-hover:bg-brand-green group-hover:text-brand-blueDeep transition-colors">
               <i class="fa-solid fa-briefcase"></i>
             </div>
-            <div class="text-xs font-bold uppercase tracking-wider text-sky-600 mb-1" data-i18n="srv4_badge">Option 4</div>
-            <h3 class="font-display font-bold text-xl text-brand-navy mb-3" data-i18n="srv4_title">4. Corporate Travel</h3>
+            <div class="text-xs font-bold uppercase tracking-wider text-lime-700 mb-1" data-i18n="srv4_badge">Option 4</div>
+            <h3 class="font-display font-bold text-xl text-brand-blueDeep mb-3" data-i18n="srv4_title">4. Corporate Travel</h3>
             <p class="text-xs text-slate-500 mb-4" data-i18n="srv4_desc">
               Punctual, seamless transportation solutions designed for business executives and companies.
             </p>
             <ul class="space-y-2.5 text-xs text-slate-600 mb-6">
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv4_f1"><strong>Employee transportation</strong> with strict punctuality</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv4_f2"><strong>Regular travel requirements</strong> between plants and offices</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv4_f3"><strong>Customized travel arrangements</strong> with GST invoicing</span>
               </li>
               <li class="flex items-start gap-2">
-                <i class="fa-solid fa-check text-emerald-500 mt-0.5"></i>
+                <i class="fa-solid fa-check text-emerald-600 mt-0.5"></i>
                 <span data-i18n="srv4_f4"><strong>Priority booking desk</strong> for recurring corporate accounts</span>
               </li>
             </ul>
           </div>
-          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20discuss%20Corporate%20Travel%20arrangements." target="_blank" class="w-full py-2.5 rounded-xl bg-slate-100 text-brand-navy font-bold text-xs hover:bg-brand-blue hover:text-white transition text-center flex items-center justify-center gap-1.5" data-i18n="srv4_btn">
+          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20discuss%20Corporate%20Travel%20arrangements." target="_blank" class="w-full py-2.5 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep font-bold text-xs hover:bg-brand-blue hover:text-white transition text-center flex items-center justify-center gap-1.5" data-i18n="srv4_btn">
             <span>Corporate Inquiry</span> <i class="fa-solid fa-arrow-right text-[10px]"></i>
           </a>
         </div>
@@ -748,23 +747,23 @@
     </div>
   </section>
 
-  <!-- Mobile Application & Ride History Showcase -->
-  <section id="app" class="py-24 bg-gradient-to-b from-slate-900 via-brand-navy to-brand-navyDark text-white relative overflow-hidden">
-    <div class="absolute top-1/4 -left-20 w-80 h-80 bg-brand-cyan/20 rounded-full blur-3xl pointer-events-none"></div>
-    <div class="absolute bottom-1/4 -right-20 w-80 h-80 bg-brand-blue/30 rounded-full blur-3xl pointer-events-none"></div>
+  <!-- Mobile Application & Ride History Showcase (Matches DailyCab App Light Theme) -->
+  <section id="app" class="py-20 bg-gradient-to-b from-white via-blue-50/45 to-slate-50 text-brand-blueDeep border-y border-blue-100 relative overflow-hidden">
+    <div class="absolute top-1/4 -left-24 w-80 h-80 bg-blue-200/35 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute bottom-1/4 -right-24 w-80 h-80 bg-lime-200/35 rounded-full blur-3xl pointer-events-none"></div>
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
       
       <!-- Section Header -->
-      <div class="text-center max-w-3xl mx-auto mb-16">
-        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider bg-brand-cyan/20 text-brand-cyan border border-brand-cyan/30 mb-3 shadow-inner" data-i18n="app_section_pill">
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider badge-electric-future mb-3" data-i18n="app_section_pill">
           <i class="fa-solid fa-rocket"></i> INTRODUCING THE MOBILE APP
         </div>
-        <h2 class="font-display font-black text-3xl sm:text-5xl text-white tracking-tight" data-i18n="app_section_title">
+        <h2 class="font-display font-black text-3xl sm:text-5xl text-brand-blueDeep tracking-tight" data-i18n="app_section_title">
           Hassle-Free Booking In Your Pocket
         </h2>
-        <p class="mt-4 text-slate-300 text-sm sm:text-base leading-relaxed" data-i18n="app_section_desc">
-          Say goodbye to repeated phone calls. With the new <strong>Daily Pune Cab Mobile App</strong>, passengers can book rides in seconds, view complete ride history, track vehicles live, and download trip invoices with a single tap.
+        <p class="mt-4 text-slate-600 text-sm sm:text-base leading-relaxed" data-i18n="app_section_desc">
+          Say goodbye to repeated phone calls. With the new <strong class="text-brand-blueDeep">DailyCab Mobile App</strong>, passengers can book rides in seconds, view complete ride history, track vehicles live, and download trip invoices with a single tap.
         </p>
       </div>
 
@@ -775,17 +774,17 @@
         <div class="lg:col-span-6 space-y-4">
           
           <!-- Feature 1: Ride History -->
-          <div class="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-brand-cyan/50 hover:bg-white/10 transition-all duration-300 group cursor-pointer" onclick="switchAppTab('history')">
+          <div class="p-5 rounded-3xl futuristic-card hover-lift cursor-pointer group" onclick="switchAppTab('history')">
             <div class="flex items-start gap-4">
-              <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-brand-blue to-cyan-400 flex items-center justify-center text-white text-xl shadow-md group-hover:scale-110 transition-transform shrink-0">
+              <div class="w-12 h-12 rounded-2xl bg-brand-blue text-white flex items-center justify-center text-xl shadow-md group-hover:scale-105 transition-transform shrink-0">
                 <i class="fa-solid fa-clock-rotate-left"></i>
               </div>
               <div>
-                <div class="flex items-center gap-2">
-                  <h4 class="font-display font-bold text-lg text-white" data-i18n="app_feat1_title">Full Ride History & Digital Receipts</h4>
-                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-brand-cyan/20 text-brand-cyan">Highlighted</span>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="font-display font-bold text-lg text-brand-blueDeep" data-i18n="app_feat1_title">Full Ride History & Digital Receipts</h4>
+                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full badge-eco-future">Highlighted</span>
                 </div>
-                <p class="text-xs text-slate-300 mt-1 leading-relaxed" data-i18n="app_feat1_desc">
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="app_feat1_desc">
                   Passengers can review every past trip between Shrirampur and Pune. Check dates, pickup points, driver details, fare paid, and download official GST tax invoices for company reimbursements.
                 </p>
               </div>
@@ -793,14 +792,14 @@
           </div>
 
           <!-- Feature 2: 1-Tap Hassle Free Booking -->
-          <div class="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-brand-cyan/50 hover:bg-white/10 transition-all duration-300 group cursor-pointer" onclick="switchAppTab('book')">
+          <div class="p-5 rounded-3xl glass-panel-dark hover-lift cursor-pointer group" onclick="switchAppTab('book')">
             <div class="flex items-start gap-4">
-              <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-cyan-500 to-emerald-400 flex items-center justify-center text-white text-xl shadow-md group-hover:scale-110 transition-transform shrink-0">
+              <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-brand-blue flex items-center justify-center text-xl group-hover:bg-brand-blue group-hover:text-white transition-colors shrink-0">
                 <i class="fa-solid fa-bolt"></i>
               </div>
               <div>
-                <h4 class="font-display font-bold text-lg text-white" data-i18n="app_feat2_title">3-Step Hassle-Free Booking</h4>
-                <p class="text-xs text-slate-300 mt-1 leading-relaxed" data-i18n="app_feat2_desc">
+                <h4 class="font-display font-bold text-lg text-brand-blueDeep" data-i18n="app_feat2_title">3-Step Hassle-Free Booking</h4>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="app_feat2_desc">
                   Save your favourite home and office locations. Choose Seat Sharing or Dedicated Cab, select your preferred departure slot, and get instant seat confirmation with live driver assignment.
                 </p>
               </div>
@@ -808,14 +807,14 @@
           </div>
 
           <!-- Feature 3: Live Vehicle Tracking -->
-          <div class="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-brand-cyan/50 hover:bg-white/10 transition-all duration-300 group cursor-pointer" onclick="switchAppTab('tracking')">
+          <div class="p-5 rounded-3xl glass-panel-dark hover-lift cursor-pointer group" onclick="switchAppTab('tracking')">
             <div class="flex items-start gap-4">
-              <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white text-xl shadow-md group-hover:scale-110 transition-transform shrink-0">
+              <div class="w-12 h-12 rounded-2xl bg-lime-50 border border-lime-200 text-lime-700 flex items-center justify-center text-xl group-hover:bg-brand-green group-hover:text-brand-blueDeep transition-colors shrink-0">
                 <i class="fa-solid fa-location-crosshairs"></i>
               </div>
               <div>
-                <h4 class="font-display font-bold text-lg text-white" data-i18n="app_feat3_title">Real-Time Vehicle Tracking & Live ETA</h4>
-                <p class="text-xs text-slate-300 mt-1 leading-relaxed" data-i18n="app_feat3_desc">
+                <h4 class="font-display font-bold text-lg text-brand-blueDeep" data-i18n="app_feat3_title">Real-Time Vehicle Tracking & Live ETA</h4>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="app_feat3_desc">
                   Know exactly when your cab will arrive at your pickup point. Real-time GPS location, driver contact, vehicle registration number, and emergency SOS button.
                 </p>
               </div>
@@ -823,14 +822,14 @@
           </div>
 
           <!-- Feature 4: 1-Click Rebooking -->
-          <div class="p-5 rounded-2xl bg-white/5 border border-white/10 hover:border-brand-cyan/50 hover:bg-white/10 transition-all duration-300 group cursor-pointer" onclick="switchAppTab('history')">
+          <div class="p-5 rounded-3xl glass-panel-dark hover-lift cursor-pointer group" onclick="switchAppTab('history')">
             <div class="flex items-start gap-4">
-              <div class="w-12 h-12 rounded-xl bg-gradient-to-tr from-brand-cyan to-blue-500 flex items-center justify-center text-white text-xl shadow-md group-hover:scale-110 transition-transform shrink-0">
+              <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-brand-blue flex items-center justify-center text-xl group-hover:bg-brand-blue group-hover:text-white transition-colors shrink-0">
                 <i class="fa-solid fa-arrow-rotate-right"></i>
               </div>
               <div>
-                <h4 class="font-display font-bold text-lg text-white" data-i18n="app_feat4_title">1-Click Instant Rebook</h4>
-                <p class="text-xs text-slate-300 mt-1 leading-relaxed" data-i18n="app_feat4_desc">
+                <h4 class="font-display font-bold text-lg text-brand-blueDeep" data-i18n="app_feat4_title">1-Click Instant Rebook</h4>
+                <p class="text-xs text-slate-600 mt-1 leading-relaxed" data-i18n="app_feat4_desc">
                   Travel frequently? Tap "Rebook" on any past journey in your ride history to auto-fill your trip instantly without typing addresses again.
                 </p>
               </div>
@@ -838,45 +837,45 @@
           </div>
 
           <!-- App Store Status Badges (Coming Soon) -->
-          <div class="pt-4 flex flex-col sm:flex-row gap-3 items-center">
-            <div class="w-full sm:flex-1 p-3 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-between gap-3">
+          <div class="pt-2 flex flex-col sm:flex-row gap-3 items-center">
+            <div class="w-full sm:flex-1 p-3.5 rounded-2xl bg-white border border-blue-200 shadow-sm flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">
-                <i class="fa-brands fa-google-play text-2xl text-emerald-400"></i>
+                <i class="fa-brands fa-google-play text-2xl text-emerald-600"></i>
                 <div>
-                  <div class="text-[10px] uppercase tracking-wider text-slate-400">Google Play Store</div>
-                  <div class="text-xs font-black text-white">Android App</div>
+                  <div class="text-[10px] uppercase tracking-wider text-slate-500">Google Play Store</div>
+                  <div class="text-xs font-black text-brand-blueDeep">Android App</div>
                 </div>
               </div>
-              <span class="bg-amber-400/20 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-400/30">COMING SOON</span>
+              <span class="badge-eco-future text-[10px] font-bold px-2.5 py-0.5 rounded-full">COMING SOON</span>
             </div>
 
-            <div class="w-full sm:flex-1 p-3 rounded-2xl bg-white/5 border border-white/15 flex items-center justify-between gap-3">
+            <div class="w-full sm:flex-1 p-3.5 rounded-2xl bg-white border border-blue-200 shadow-sm flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">
-                <i class="fa-brands fa-apple text-2xl text-slate-200"></i>
+                <i class="fa-brands fa-apple text-2xl text-brand-blueDeep"></i>
                 <div>
-                  <div class="text-[10px] uppercase tracking-wider text-slate-400">Apple App Store</div>
-                  <div class="text-xs font-black text-white">iOS App</div>
+                  <div class="text-[10px] uppercase tracking-wider text-slate-500">Apple App Store</div>
+                  <div class="text-xs font-black text-brand-blueDeep">iOS App</div>
                 </div>
               </div>
-              <span class="bg-amber-400/20 text-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-amber-400/30">COMING SOON</span>
+              <span class="badge-eco-future text-[10px] font-bold px-2.5 py-0.5 rounded-full">COMING SOON</span>
             </div>
           </div>
 
           <!-- Pre-Registration / Notify Me When Live Form -->
-          <div class="p-5 rounded-3xl bg-gradient-to-br from-brand-navy to-slate-900 border-2 border-brand-cyan/40 shadow-xl relative overflow-hidden">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-amber-400/20 text-amber-300 border border-amber-400/40">
-                <i class="fa-solid fa-hourglass-half animate-pulse"></i> APP IN FINAL STORE TESTING
+          <div class="p-5 sm:p-6 rounded-3xl futuristic-card relative overflow-hidden">
+            <div class="flex items-center justify-between gap-2 flex-wrap mb-2">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider badge-electric-future">
+                <i class="fa-solid fa-hourglass-half"></i> APP IN FINAL STORE TESTING
               </span>
-              <span class="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
+              <span class="text-[11px] font-bold text-emerald-700 flex items-center gap-1">
                 <i class="fa-solid fa-gift"></i> <span data-i18n="hero_vip_offer">Get ₹100 Off on Selected Rides</span>
               </span>
             </div>
 
-            <h4 class="font-display font-black text-xl text-white mb-1" data-i18n="app_notify_title">
-              Be First To Get The Daily Cab App
+            <h4 class="font-display font-black text-xl text-brand-blueDeep mb-1" data-i18n="app_notify_title">
+              Be First To Get The DailyCab App
             </h4>
-            <p class="text-xs text-slate-300 leading-relaxed mb-4" data-i18n="app_notify_sub">
+            <p class="text-xs text-slate-600 leading-relaxed mb-4" data-i18n="app_notify_sub">
               The app is in final testing before store release. Enter your mobile number or email ID to get notified instantly when live.
             </p>
 
@@ -884,12 +883,12 @@
             <form onsubmit="handleNotifySubmit(event, 'app-notify-input', 'app-notify-success')" class="space-y-2">
               <div class="flex flex-col sm:flex-row gap-2">
                 <div class="relative flex-1">
-                  <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-cyan">
+                  <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-brand-blue">
                     <i class="fa-solid fa-bell"></i>
                   </div>
-                  <input type="text" id="app-notify-input" required placeholder="Enter Mobile Number or Email ID" data-i18n-placeholder="app_notify_placeholder" class="w-full text-xs pl-10 pr-4 py-3 bg-slate-950/80 border border-slate-700 rounded-xl text-white placeholder-slate-400 focus:ring-2 focus:ring-brand-cyan focus:outline-none">
+                  <input type="text" id="app-notify-input" required placeholder="Enter Mobile Number or Email ID" data-i18n-placeholder="app_notify_placeholder" class="w-full text-xs pl-10 pr-4 py-3 bg-slate-50 border border-blue-200 rounded-xl text-slate-900 placeholder-slate-400">
                 </div>
-                <button type="submit" class="px-5 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-brand-navy font-black text-xs uppercase tracking-wider transition whitespace-nowrap shadow-md flex items-center justify-center gap-1.5" data-i18n="app_notify_btn">
+                <button type="submit" class="px-5 py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider transition whitespace-nowrap flex items-center justify-center gap-1.5" data-i18n="app_notify_btn">
                   <i class="fa-solid fa-bell mr-1.5"></i> Notify Me When Live
                 </button>
               </div>
@@ -897,161 +896,152 @@
               <div id="app-notify-success" class="hidden mt-2"></div>
             </form>
 
-            <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-400">
-              <span class="flex items-center gap-1.5"><i class="fa-solid fa-shield-check text-emerald-400"></i> Free pre-registration • Instant download alert</span>
-              <a href="https://wa.me/919529657004?text=Hello%20Daily%20Cab,%20please%20notify%20me%20when%20your%20mobile%20app%20is%20live%20on%20store." target="_blank" class="text-emerald-400 hover:underline flex items-center gap-1 font-semibold">
+            <div class="pt-3 mt-3 border-t border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-slate-500">
+              <span class="flex items-center gap-1.5"><i class="fa-solid fa-shield-check text-lime-700"></i> Free pre-registration • Instant download alert</span>
+              <a href="https://wa.me/919529657004?text=Hello%20Daily%20Cab,%20please%20notify%20me%20when%20your%20mobile%20app%20is%20live%20on%20store." target="_blank" class="text-emerald-700 hover:underline flex items-center gap-1 font-semibold">
                 <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp 1-Tap Pre-Register
               </a>
             </div>
           </div>
 
           <!-- Dedicated App Page Callout -->
-          <div class="pt-2">
-            <a href="app.html" class="w-full py-3.5 px-6 rounded-2xl bg-brand-cyan/15 hover:bg-brand-cyan/25 text-brand-cyan hover:text-white font-bold text-xs uppercase tracking-wider border border-brand-cyan/40 transition flex items-center justify-center gap-2 shadow-lg" data-i18n="app_view_dedicated">
-              <i class="fa-solid fa-arrow-up-right-from-square"></i>
+          <div class="pt-1">
+            <a href="app.html" class="w-full py-3.5 px-6 rounded-2xl bg-white hover:bg-blue-50 text-brand-blueDeep font-bold text-xs uppercase tracking-wider border border-blue-200 transition flex items-center justify-center gap-2 shadow-sm" data-i18n="app_view_dedicated">
+              <i class="fa-solid fa-arrow-up-right-from-square text-brand-blue"></i>
               <span>View Full App Features & Benefits Page</span>
             </a>
           </div>
 
         </div>
 
-        <!-- Right: Interactive Smartphone UI Mockup -->
+        <!-- Right: Interactive Smartphone UI Mockup (Mirrors portal.html Mobile Frame) -->
         <div class="lg:col-span-6 flex justify-center">
-          <div class="w-full max-w-sm rounded-[42px] bg-slate-950 p-3 shadow-2xl border-4 border-slate-700/80 shadow-cyan-500/20 relative">
-            
-            <div class="w-32 h-4 bg-slate-900 rounded-full mx-auto mb-2 flex items-center justify-center gap-2">
-              <div class="w-2 h-2 rounded-full bg-slate-800"></div>
-              <div class="w-2.5 h-2.5 rounded-full bg-cyan-900/60 border border-cyan-400/40"></div>
-            </div>
+          <div class="w-full max-w-sm rounded-[40px] bg-brand-blue p-2 shadow-2xl border-4 border-brand-blueDeep/15 relative">
 
-            <!-- Phone Screen Screen Container -->
-            <div class="rounded-[32px] bg-slate-900 overflow-hidden text-slate-800 font-sans border border-white/10">
+            <!-- Phone Screen Container (Clean Light Option 1 Theme) -->
+            <div class="rounded-[32px] bg-slate-50 overflow-hidden text-brand-blueDeep font-sans border border-blue-100">
               
-              <!-- Screen Header Status Bar -->
-              <div class="bg-brand-navy px-4 pt-2.5 pb-3 text-white flex justify-between items-center border-b border-white/10">
-                <div class="flex items-center gap-2">
-                  <div class="w-7 h-7 rounded-lg bg-gradient-to-tr from-brand-blue to-cyan-400 flex items-center justify-center text-white text-xs font-bold">
-                    <i class="fa-solid fa-taxi"></i>
+              <!-- Screen Header Status Bar (Matches portal.html topbar) -->
+              <div class="bg-white px-4 pt-3 pb-3 flex justify-between items-center border-b-2 border-blue-100">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-xl bg-brand-cream border border-blue-200 overflow-hidden shrink-0 flex items-center justify-center">
+                    <img src="assets/dailycab-logo.jpg" alt="DailyCab App" class="w-full h-full object-cover">
                   </div>
                   <div>
-                    <div class="text-xs font-extrabold text-white" data-i18n="sim_title">Daily Cab</div>
-                    <div class="text-[9px] text-brand-cyan" data-i18n="sim_sub">Active Passenger App</div>
+                    <div class="text-xs font-black text-brand-blueDeep leading-tight" data-i18n="sim_title">daily cab</div>
+                    <div class="text-[9px] font-semibold text-brand-blue" data-i18n="sim_sub">Active Passenger App</div>
                   </div>
                 </div>
-                <div class="flex items-center gap-2 text-[10px] text-slate-400">
-                  <span>9:41</span>
-                  <i class="fa-solid fa-wifi"></i>
-                  <i class="fa-solid fa-battery-full text-emerald-400"></i>
-                </div>
+                <span class="px-2 py-0.5 rounded-full badge-eco-future text-[9px] font-bold">LIVE SYNC</span>
               </div>
 
               <!-- Interactive App Simulator Screen Tabs -->
-              <div class="bg-slate-800/80 p-1 flex border-b border-white/10 text-[11px] font-semibold text-slate-300">
-                <button type="button" id="app-tab-history" onclick="switchAppTab('history')" class="app-screen-tab flex-1 py-1.5 rounded-lg text-center transition bg-brand-blue text-white shadow font-bold" data-i18n="sim_tab_history">
+              <div class="bg-blue-50/70 p-1.5 flex gap-1 border-b border-blue-100 text-[11px] font-semibold text-slate-600">
+                <button type="button" id="app-tab-history" onclick="switchAppTab('history')" class="app-screen-tab flex-1 py-1.5 rounded-lg text-center transition bg-brand-blue text-white shadow-sm font-bold" data-i18n="sim_tab_history">
                   <i class="fa-solid fa-clock-rotate-left mr-1"></i> Ride History
                 </button>
-                <button type="button" id="app-tab-tracking" onclick="switchAppTab('tracking')" class="app-screen-tab flex-1 py-1.5 rounded-lg text-center transition hover:text-white" data-i18n="sim_tab_live">
+                <button type="button" id="app-tab-tracking" onclick="switchAppTab('tracking')" class="app-screen-tab flex-1 py-1.5 rounded-lg text-center transition text-slate-600 hover:text-brand-blueDeep" data-i18n="sim_tab_live">
                   <i class="fa-solid fa-map-pin mr-1"></i> Live Ride
                 </button>
-                <button type="button" id="app-tab-book" onclick="switchAppTab('book')" class="app-screen-tab flex-1 py-1.5 rounded-lg text-center transition hover:text-white" data-i18n="sim_tab_book">
+                <button type="button" id="app-tab-book" onclick="switchAppTab('book')" class="app-screen-tab flex-1 py-1.5 rounded-lg text-center transition text-slate-600 hover:text-brand-blueDeep" data-i18n="sim_tab_book">
                   <i class="fa-solid fa-plus mr-1"></i> Quick Book
                 </button>
               </div>
 
               <!-- SCREEN VIEW 1: Ride History View -->
-              <div id="screen-history" class="p-4 space-y-3 bg-slate-900 text-white min-h-[380px] max-h-[440px] overflow-y-auto">
+              <div id="screen-history" class="p-4 space-y-3 bg-slate-50 text-brand-blueDeep min-h-[380px] max-h-[440px] overflow-y-auto">
                 <div class="flex justify-between items-center">
                   <div>
-                    <div class="text-xs font-bold text-white" data-i18n="sim_hist_heading">Your Past Journeys</div>
-                    <div class="text-[10px] text-slate-400" data-i18n="sim_hist_sub">Showing last 3 completed trips</div>
+                    <div class="text-xs font-bold text-brand-blueDeep" data-i18n="sim_hist_heading">Your Past Journeys</div>
+                    <div class="text-[10px] text-slate-500" data-i18n="sim_hist_sub">Showing last 3 completed trips</div>
                   </div>
-                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold" data-i18n="sim_hist_badge">
+                  <span class="text-[10px] px-2 py-0.5 rounded-full badge-eco-future font-semibold" data-i18n="sim_hist_badge">
                     Verified
                   </span>
                 </div>
 
                 <!-- History Card 1 -->
-                <div class="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-2 hover:border-brand-cyan/40 transition">
+                <div class="p-3.5 rounded-2xl bg-white border border-blue-200 shadow-sm space-y-2 hover:border-brand-blue transition">
                   <div class="flex justify-between items-start">
                     <div>
-                      <div class="text-[11px] font-extrabold text-white flex items-center gap-1.5">
+                      <div class="text-[11px] font-extrabold text-brand-blueDeep flex items-center gap-1.5">
                         <span>Shrirampur ➔ Pune (Viman Nagar)</span>
                       </div>
-                      <div class="text-[10px] text-slate-400">14 Nov 2026 • 07:30 AM</div>
+                      <div class="text-[10px] text-slate-500">14 Nov 2026 • 07:30 AM</div>
                     </div>
-                    <span class="text-xs font-black text-brand-cyan">₹550</span>
+                    <span class="text-xs font-black text-brand-blue">₹550</span>
                   </div>
 
-                  <div class="flex items-center justify-between text-[10px] text-slate-300 pt-1 border-t border-white/5">
+                  <div class="flex items-center justify-between text-[10px] text-slate-600 pt-1.5 border-t border-blue-100">
                     <span class="flex items-center gap-1">
-                      <i class="fa-solid fa-circle-check text-emerald-400"></i> Seat Sharing (Seat #2)
+                      <i class="fa-solid fa-circle-check text-emerald-600"></i> Seat Sharing (Seat #2)
                     </span>
-                    <span class="text-slate-400">Driver: Santosh (4.9★)</span>
+                    <span class="text-slate-500">Driver: Santosh (4.9★)</span>
                   </div>
 
                   <div class="flex gap-2 pt-1">
-                    <button type="button" onclick="alert('Digital GST Invoice DPC-84920 downloaded successfully!')" class="flex-1 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold text-slate-200 text-center transition">
+                    <button type="button" onclick="alert('Digital GST Invoice DPC-84920 downloaded successfully!')" class="flex-1 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[10px] font-semibold text-brand-blueDeep text-center transition">
                       <i class="fa-solid fa-download mr-1"></i> Invoice
                     </button>
-                    <button type="button" onclick="prefillRebook('Shrirampur - Sangamner - Pune')" class="flex-1 py-1 rounded-lg bg-brand-blue hover:bg-sky-600 text-[10px] font-bold text-white text-center transition">
+                    <button type="button" onclick="prefillRebook('Shrirampur - Sangamner - Pune')" class="flex-1 py-1.5 rounded-lg bg-brand-blue hover:bg-brand-blueDark text-[10px] font-bold text-white text-center transition">
                       <i class="fa-solid fa-arrow-rotate-right mr-1"></i> Rebook
                     </button>
                   </div>
                 </div>
 
                 <!-- History Card 2 -->
-                <div class="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-2 hover:border-brand-cyan/40 transition">
+                <div class="p-3.5 rounded-2xl bg-white border border-blue-200 shadow-sm space-y-2 hover:border-brand-blue transition">
                   <div class="flex justify-between items-start">
                     <div>
-                      <div class="text-[11px] font-extrabold text-white flex items-center gap-1.5">
+                      <div class="text-[11px] font-extrabold text-brand-blueDeep flex items-center gap-1.5">
                         <span>Pune (Swargate) ➔ Shrirampur</span>
                       </div>
-                      <div class="text-[10px] text-slate-400">08 Nov 2026 • 04:15 PM</div>
+                      <div class="text-[10px] text-slate-500">08 Nov 2026 • 04:15 PM</div>
                     </div>
-                    <span class="text-xs font-black text-brand-cyan">₹2,499</span>
+                    <span class="text-xs font-black text-brand-blue">₹2,499</span>
                   </div>
 
-                  <div class="flex items-center justify-between text-[10px] text-slate-300 pt-1 border-t border-white/5">
+                  <div class="flex items-center justify-between text-[10px] text-slate-600 pt-1.5 border-t border-blue-100">
                     <span class="flex items-center gap-1">
-                      <i class="fa-solid fa-circle-check text-emerald-400"></i> Private Sedan (Dzire White)
+                      <i class="fa-solid fa-circle-check text-emerald-600"></i> Private Sedan (Dzire White)
                     </span>
-                    <span class="text-slate-400">Driver: Ganesh (5.0★)</span>
+                    <span class="text-slate-500">Driver: Ganesh (5.0★)</span>
                   </div>
 
                   <div class="flex gap-2 pt-1">
-                    <button type="button" onclick="alert('Digital GST Invoice DPC-83112 downloaded successfully!')" class="flex-1 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold text-slate-200 text-center transition">
+                    <button type="button" onclick="alert('Digital GST Invoice DPC-83112 downloaded successfully!')" class="flex-1 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[10px] font-semibold text-brand-blueDeep text-center transition">
                       <i class="fa-solid fa-download mr-1"></i> Invoice
                     </button>
-                    <button type="button" onclick="prefillRebook('Pune - Ahilyanagar - Shrirampur')" class="flex-1 py-1 rounded-lg bg-brand-blue hover:bg-sky-600 text-[10px] font-bold text-white text-center transition">
+                    <button type="button" onclick="prefillRebook('Pune - Ahilyanagar - Shrirampur')" class="flex-1 py-1.5 rounded-lg bg-brand-blue hover:bg-brand-blueDark text-[10px] font-bold text-white text-center transition">
                       <i class="fa-solid fa-arrow-rotate-right mr-1"></i> Rebook
                     </button>
                   </div>
                 </div>
 
                 <!-- History Card 3 -->
-                <div class="p-3 rounded-2xl bg-white/5 border border-white/10 space-y-2 hover:border-brand-cyan/40 transition">
+                <div class="p-3.5 rounded-2xl bg-white border border-blue-200 shadow-sm space-y-2 hover:border-brand-blue transition">
                   <div class="flex justify-between items-start">
                     <div>
-                      <div class="text-[11px] font-extrabold text-white flex items-center gap-1.5">
+                      <div class="text-[11px] font-extrabold text-brand-blueDeep flex items-center gap-1.5">
                         <span>Shrirampur ➔ Pune Airport (PNQ)</span>
                       </div>
-                      <div class="text-[10px] text-slate-400">01 Nov 2026 • 02:00 AM</div>
+                      <div class="text-[10px] text-slate-500">01 Nov 2026 • 02:00 AM</div>
                     </div>
-                    <span class="text-xs font-black text-brand-cyan">₹2,600</span>
+                    <span class="text-xs font-black text-brand-blue">₹2,600</span>
                   </div>
 
-                  <div class="flex items-center justify-between text-[10px] text-slate-300 pt-1 border-t border-white/5">
+                  <div class="flex items-center justify-between text-[10px] text-slate-600 pt-1.5 border-t border-blue-100">
                     <span class="flex items-center gap-1">
-                      <i class="fa-solid fa-circle-check text-emerald-400"></i> Airport Transfer
+                      <i class="fa-solid fa-circle-check text-emerald-600"></i> Airport Transfer
                     </span>
-                    <span class="text-slate-400">Driver: Sachin (4.8★)</span>
+                    <span class="text-slate-500">Driver: Sachin (4.8★)</span>
                   </div>
 
                   <div class="flex gap-2 pt-1">
-                    <button type="button" onclick="alert('Digital GST Invoice DPC-81094 downloaded successfully!')" class="flex-1 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-semibold text-slate-200 text-center transition">
+                    <button type="button" onclick="alert('Digital GST Invoice DPC-81094 downloaded successfully!')" class="flex-1 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[10px] font-semibold text-brand-blueDeep text-center transition">
                       <i class="fa-solid fa-download mr-1"></i> Invoice
                     </button>
-                    <button type="button" onclick="prefillRebook('Shrirampur to Pune Airport')" class="flex-1 py-1 rounded-lg bg-brand-blue hover:bg-sky-600 text-[10px] font-bold text-white text-center transition">
+                    <button type="button" onclick="prefillRebook('Shrirampur to Pune Airport')" class="flex-1 py-1.5 rounded-lg bg-brand-blue hover:bg-brand-blueDark text-[10px] font-bold text-white text-center transition">
                       <i class="fa-solid fa-arrow-rotate-right mr-1"></i> Rebook
                     </button>
                   </div>
@@ -1060,95 +1050,95 @@
               </div>
 
               <!-- SCREEN VIEW 2: Live Tracking View -->
-              <div id="screen-tracking" class="hidden p-4 space-y-3 bg-slate-900 text-white min-h-[380px]">
-                <div class="relative h-36 rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 border border-sky-400/30 overflow-hidden flex flex-col justify-between p-3">
+              <div id="screen-tracking" class="hidden p-4 space-y-3 bg-slate-50 text-brand-blueDeep min-h-[380px]">
+                <div class="relative h-36 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 overflow-hidden flex flex-col justify-between p-3">
                   <div class="flex justify-between items-center z-10">
-                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[9px] font-bold flex items-center gap-1" data-i18n="sim_track_badge">
-                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span> Live Tracking
+                    <span class="px-2 py-0.5 rounded-full badge-eco-future text-[9px] font-bold flex items-center gap-1" data-i18n="sim_track_badge">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping"></span> Live Tracking
                     </span>
-                    <span class="text-[10px] font-black text-cyan-300" data-i18n="sim_track_eta">ETA: 18 mins</span>
+                    <span class="text-[10px] font-black text-brand-blue" data-i18n="sim_track_eta">ETA: 18 mins</span>
                   </div>
 
-                  <div class="absolute inset-0 flex items-center justify-center opacity-30">
-                    <i class="fa-solid fa-map-location text-7xl text-sky-500"></i>
+                  <div class="absolute inset-0 flex items-center justify-center opacity-20">
+                    <i class="fa-solid fa-map-location text-7xl text-brand-blue"></i>
                   </div>
 
-                  <div class="relative z-10 bg-slate-900/90 backdrop-blur-md p-2 rounded-xl text-[10px] flex items-center justify-between border border-white/10">
+                  <div class="relative z-10 bg-white/95 backdrop-blur-md p-2.5 rounded-xl text-[10px] flex items-center justify-between border border-blue-200 shadow-sm">
                     <div>
-                      <div class="font-bold text-white" data-i18n="sim_track_status">Approaching Sangamner Bypass</div>
-                      <div class="text-slate-400 text-[9px]" data-i18n="sim_track_speed">Speed: 68 km/h • On Schedule</div>
+                      <div class="font-bold text-brand-blueDeep" data-i18n="sim_track_status">Approaching Sangamner Bypass</div>
+                      <div class="text-slate-500 text-[9px]" data-i18n="sim_track_speed">Speed: 68 km/h • On Schedule</div>
                     </div>
-                    <span class="bg-cyan-500 text-slate-950 font-black text-[9px] px-1.5 py-0.5 rounded">OTP: 7482</span>
+                    <span class="bg-brand-blue text-white font-black text-[9px] px-2 py-0.5 rounded-md">OTP: 7482</span>
                   </div>
                 </div>
 
-                <div class="p-3 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-between">
+                <div class="p-3 rounded-2xl bg-white border border-blue-200 shadow-sm flex items-center justify-between">
                   <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-full bg-brand-blue text-white flex items-center justify-center font-bold text-sm">
                       SS
                     </div>
                     <div>
-                      <div class="font-bold text-xs text-white">Santosh Shinde</div>
-                      <div class="text-[10px] text-slate-400">Swift Dzire (White) • MH 17 AB 1234</div>
+                      <div class="font-bold text-xs text-brand-blueDeep">Santosh Shinde</div>
+                      <div class="text-[10px] text-slate-500">Swift Dzire (White) • MH 17 AB 1234</div>
                     </div>
                   </div>
-                  <a href="tel:9529657004" class="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs shadow-md">
+                  <a href="tel:9529657004" class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs shadow-sm">
                     <i class="fa-solid fa-phone"></i>
                   </a>
                 </div>
 
-                <div class="bg-sky-950/40 border border-sky-400/20 rounded-xl p-2.5 text-[10px] text-sky-200 flex items-center gap-2">
-                  <i class="fa-solid fa-shield-halved text-brand-cyan"></i>
-                  <span data-i18n="sim_track_safety">Trip insured and GPS-monitored by Daily Pune Cab safety desk.</span>
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-2.5 text-[10px] text-brand-blueDeep flex items-center gap-2">
+                  <i class="fa-solid fa-shield-halved text-brand-blue"></i>
+                  <span data-i18n="sim_track_safety">Trip insured and GPS-monitored by DailyCab safety desk.</span>
                 </div>
               </div>
 
               <!-- SCREEN VIEW 3: Quick 1-Tap Booking View -->
-              <div id="screen-book" class="hidden p-4 space-y-3 bg-slate-900 text-white min-h-[380px]">
-                <div class="text-xs font-bold text-white mb-1" data-i18n="sim_book_heading">Fast 1-Tap Booking</div>
+              <div id="screen-book" class="hidden p-4 space-y-3 bg-slate-50 text-brand-blueDeep min-h-[380px]">
+                <div class="text-xs font-bold text-brand-blueDeep mb-1" data-i18n="sim_book_heading">Fast 1-Tap Booking</div>
 
                 <div class="space-y-2">
-                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 text-[11px] cursor-pointer hover:border-brand-cyan transition" onclick="prefillRebook('Shrirampur - Sangamner - Pune')">
-                    <div class="font-bold text-cyan-300">Shrirampur ➔ Pune City</div>
-                    <div class="text-[10px] text-slate-400">Via Sangamner / Alephata • 4.5 hrs</div>
-                    <div class="text-[10px] text-emerald-400 font-bold mt-1">Starting ₹550 / seat</div>
+                  <div class="p-3 rounded-2xl bg-white border border-blue-200 text-[11px] cursor-pointer hover:border-brand-blue transition shadow-sm" onclick="prefillRebook('Shrirampur - Sangamner - Pune')">
+                    <div class="font-bold text-brand-blue">Shrirampur ➔ Pune City</div>
+                    <div class="text-[10px] text-slate-500">Via Sangamner / Alephata • 4.5 hrs</div>
+                    <div class="text-[10px] text-emerald-700 font-bold mt-1">Starting ₹550 / seat</div>
                   </div>
 
-                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 text-[11px] cursor-pointer hover:border-brand-cyan transition" onclick="prefillRebook('Shrirampur - Rahuri - Ahilyanagar - Pune')">
-                    <div class="font-bold text-cyan-300">Shrirampur ➔ Ahilyanagar ➔ Pune</div>
-                    <div class="text-[10px] text-slate-400">Via Rahuri & Wagholi • East Pune Drop</div>
-                    <div class="text-[10px] text-emerald-400 font-bold mt-1">Starting ₹550 / seat</div>
+                  <div class="p-3 rounded-2xl bg-white border border-blue-200 text-[11px] cursor-pointer hover:border-brand-blue transition shadow-sm" onclick="prefillRebook('Shrirampur - Rahuri - Ahilyanagar - Pune')">
+                    <div class="font-bold text-brand-blue">Shrirampur ➔ Ahilyanagar ➔ Pune</div>
+                    <div class="text-[10px] text-slate-500">Via Rahuri & Wagholi • East Pune Drop</div>
+                    <div class="text-[10px] text-emerald-700 font-bold mt-1">Starting ₹550 / seat</div>
                   </div>
 
-                  <div class="p-2.5 rounded-xl bg-white/5 border border-white/10 text-[11px] cursor-pointer hover:border-brand-cyan transition" onclick="prefillRebook('Shrirampur to Pune Airport')">
-                    <div class="font-bold text-cyan-300">Shrirampur ➔ Pune Airport (PNQ)</div>
-                    <div class="text-[10px] text-slate-400">Direct flight drop • Doorstep pickup</div>
-                    <div class="text-[10px] text-emerald-400 font-bold mt-1">Dedicated Sedan ₹2,600</div>
+                  <div class="p-3 rounded-2xl bg-white border border-blue-200 text-[11px] cursor-pointer hover:border-brand-blue transition shadow-sm" onclick="prefillRebook('Shrirampur to Pune Airport')">
+                    <div class="font-bold text-brand-blue">Shrirampur ➔ Pune Airport (PNQ)</div>
+                    <div class="text-[10px] text-slate-500">Direct flight drop • Doorstep pickup</div>
+                    <div class="text-[10px] text-emerald-700 font-bold mt-1">Dedicated Sedan ₹2,600</div>
                   </div>
                 </div>
 
-                <a href="#booking-section" class="block w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-blue to-cyan-500 text-white font-bold text-xs text-center shadow-md" data-i18n="sim_book_btn">
+                <a href="#booking-section" class="block w-full py-2.5 rounded-xl btn-bio-electric font-bold text-xs text-center" data-i18n="sim_book_btn">
                   Open Booking Form
                 </a>
               </div>
 
-              <!-- Phone Bottom Navigation Bar -->
-              <div class="bg-slate-950 px-6 py-2 border-t border-white/10 flex justify-between items-center text-slate-400 text-xs">
-                <button type="button" onclick="switchAppTab('history')" class="flex flex-col items-center hover:text-brand-cyan transition">
+              <!-- Phone Bottom Navigation Bar (Matches portal.html bottom nav) -->
+              <div class="bg-white px-6 py-2 border-t-2 border-blue-100 flex justify-between items-center text-slate-500 text-xs">
+                <button type="button" onclick="switchAppTab('history')" class="flex flex-col items-center text-brand-blue transition">
                   <i class="fa-solid fa-clock-rotate-left text-sm"></i>
-                  <span class="text-[9px] mt-0.5">History</span>
+                  <span class="text-[9px] font-bold mt-0.5">History</span>
                 </button>
-                <button type="button" onclick="switchAppTab('tracking')" class="flex flex-col items-center hover:text-brand-cyan transition">
+                <button type="button" onclick="switchAppTab('tracking')" class="flex flex-col items-center hover:text-brand-blue transition">
                   <i class="fa-solid fa-map-location-dot text-sm"></i>
-                  <span class="text-[9px] mt-0.5">Live</span>
+                  <span class="text-[9px] font-semibold mt-0.5">Live</span>
                 </button>
-                <button type="button" onclick="switchAppTab('book')" class="flex flex-col items-center hover:text-brand-cyan transition">
+                <button type="button" onclick="switchAppTab('book')" class="flex flex-col items-center hover:text-brand-blue transition">
                   <i class="fa-solid fa-calendar-plus text-sm"></i>
-                  <span class="text-[9px] mt-0.5">Book</span>
+                  <span class="text-[9px] font-semibold mt-0.5">Book</span>
                 </button>
-                <button type="button" onclick="alert('Daily Pune Cab Helpline: 9529657004')" class="flex flex-col items-center hover:text-brand-cyan transition">
+                <button type="button" onclick="alert('DailyCab Helpline: 9529657004')" class="flex flex-col items-center hover:text-brand-blue transition">
                   <i class="fa-solid fa-headset text-sm"></i>
-                  <span class="text-[9px] mt-0.5">Help</span>
+                  <span class="text-[9px] font-semibold mt-0.5">Help</span>
                 </button>
               </div>
 
@@ -1166,11 +1156,11 @@
   <section id="routes" class="py-20 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
-      <div class="text-center max-w-3xl mx-auto mb-16">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-100 text-brand-blue mb-3" data-i18n="routes_pill">
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-electric-future mb-3" data-i18n="routes_pill">
           <i class="fa-solid fa-map"></i> Network Coverage
         </div>
-        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-brand-navy" data-i18n="routes_title">
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-brand-blueDeep" data-i18n="routes_title">
           Our Daily Routes & Coverage
         </h2>
         <p class="mt-3 text-slate-600 text-sm sm:text-base" data-i18n="routes_sub">
@@ -1179,19 +1169,19 @@
       </div>
 
       <!-- Main Route Highlight Banner -->
-      <div class="bg-gradient-to-r from-brand-navy to-brand-navyLight rounded-3xl p-6 sm:p-10 text-white mb-12 shadow-xl relative overflow-hidden">
+      <div class="bg-brand-blueDeep rounded-3xl p-6 sm:p-10 text-white mb-12 shadow-xl border border-blue-800 relative overflow-hidden">
         <div class="absolute -right-10 -bottom-10 opacity-10 text-white text-9xl">
           <i class="fa-solid fa-road"></i>
         </div>
         
         <div class="relative z-10">
-          <div class="inline-block px-3 py-1 rounded-full bg-brand-cyan text-brand-navy font-bold text-xs uppercase mb-3">
+          <div class="inline-block px-3 py-1 rounded-full bg-brand-green text-brand-blueDeep font-bold text-xs uppercase mb-3">
             Core Service
           </div>
           <h3 class="text-2xl sm:text-3xl font-display font-black tracking-wide" data-i18n="routes_main_title">
             Main Route: Shrirampur ⇄ Pune
           </h3>
-          <p class="text-slate-300 text-sm sm:text-base mt-2 max-w-2xl" data-i18n="routes_main_desc">
+          <p class="text-blue-100 text-sm sm:text-base mt-2 max-w-2xl" data-i18n="routes_main_desc">
             Choose between the Sangamner highway corridor or the Ahilyanagar highway corridor depending on your exact pickup and drop requirements.
           </p>
         </div>
@@ -1201,13 +1191,13 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
         
         <!-- Route 1 Card -->
-        <div class="bg-slate-50 border border-slate-200 rounded-3xl p-6 sm:p-8 hover:shadow-lg transition">
+        <div class="glass-panel-dark hover-lift rounded-3xl p-6 sm:p-8">
           <div class="flex items-center justify-between mb-4">
-            <span class="px-3 py-1 bg-sky-100 text-brand-blue rounded-full text-xs font-bold" data-i18n="route_a_badge">Route Option A</span>
-            <span class="text-xs text-slate-500 font-semibold"><i class="fa-solid fa-gas-pump mr-1"></i> Via NH 60</span>
+            <span class="px-3 py-1 badge-electric-future rounded-full text-xs font-bold" data-i18n="route_a_badge">Route Option A</span>
+            <span class="text-xs text-slate-500 font-semibold"><i class="fa-solid fa-gas-pump text-brand-blue mr-1"></i> Via NH 60</span>
           </div>
 
-          <h4 class="font-display font-bold text-xl text-brand-navy mb-4 flex items-center gap-2" data-i18n="route_a_title">
+          <h4 class="font-display font-bold text-xl text-brand-blueDeep mb-4 flex items-center gap-2" data-i18n="route_a_title">
             <span>Shrirampur – Loni – Sangamner – Pune</span>
           </h4>
 
@@ -1216,45 +1206,45 @@
           </p>
 
           <!-- Milestones -->
-          <div class="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-brand-cyan">
+          <div class="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-brand-blue">
             <div class="relative">
-              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-navy border-2 border-brand-cyan"></div>
-              <div class="font-bold text-xs text-brand-navy">Shrirampur</div>
+              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-blueDeep border-2 border-brand-blue"></div>
+              <div class="font-bold text-xs text-brand-blueDeep">Shrirampur</div>
               <div class="text-[11px] text-slate-500">Bus Stand, Shivaji Chowk, Station Road</div>
             </div>
             <div class="relative">
-              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-cyan"></div>
-              <div class="font-bold text-xs text-brand-navy">Loni & Babhaleshwar</div>
+              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-blue"></div>
+              <div class="font-bold text-xs text-brand-blueDeep">Loni & Babhaleshwar</div>
               <div class="text-[11px] text-slate-500">Pravara Medical College / Highway points</div>
             </div>
             <div class="relative">
-              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-cyan"></div>
-              <div class="font-bold text-xs text-brand-navy">Sangamner & Alephata</div>
+              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-green"></div>
+              <div class="font-bold text-xs text-brand-blueDeep">Sangamner & Alephata</div>
               <div class="text-[11px] text-slate-500">Sangamner Bypass, Narayangaon, Manchar</div>
             </div>
             <div class="relative">
-              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-navy border-2 border-brand-cyan"></div>
-              <div class="font-bold text-xs text-brand-navy">Pune Entry Points</div>
+              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-blueDeep border-2 border-brand-green"></div>
+              <div class="font-bold text-xs text-brand-blueDeep">Pune Entry Points</div>
               <div class="text-[11px] text-slate-500">Chakan, Bhosari, Nashik Phata, Shivajinagar, Swargate</div>
             </div>
           </div>
 
-          <div class="mt-6 pt-4 border-t border-slate-200 flex justify-between items-center">
+          <div class="mt-6 pt-4 border-t border-blue-100 flex justify-between items-center">
             <span class="text-xs font-medium text-slate-500">Approx. 180 km • 4.5 hrs</span>
-            <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20via%20Sangamner%20route." target="_blank" class="text-xs font-bold text-brand-blue hover:text-sky-600 transition flex items-center gap-1" data-i18n="route_a_btn">
+            <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20via%20Sangamner%20route." target="_blank" class="text-xs font-bold text-brand-blue hover:underline transition flex items-center gap-1" data-i18n="route_a_btn">
               Book this route <i class="fa-solid fa-chevron-right text-[10px]"></i>
             </a>
           </div>
         </div>
 
         <!-- Route 2 Card -->
-        <div class="bg-slate-50 border border-slate-200 rounded-3xl p-6 sm:p-8 hover:shadow-lg transition">
+        <div class="glass-panel-dark hover-lift rounded-3xl p-6 sm:p-8">
           <div class="flex items-center justify-between mb-4">
-            <span class="px-3 py-1 bg-sky-100 text-brand-blue rounded-full text-xs font-bold" data-i18n="route_b_badge">Route Option B</span>
-            <span class="text-xs text-slate-500 font-semibold"><i class="fa-solid fa-road mr-1"></i> Via Ahilyanagar Highway</span>
+            <span class="px-3 py-1 badge-eco-future rounded-full text-xs font-bold" data-i18n="route_b_badge">Route Option B</span>
+            <span class="text-xs text-slate-500 font-semibold"><i class="fa-solid fa-road text-brand-blue mr-1"></i> Via Ahilyanagar Highway</span>
           </div>
 
-          <h4 class="font-display font-bold text-xl text-brand-navy mb-4 flex items-center gap-2" data-i18n="route_b_title">
+          <h4 class="font-display font-bold text-xl text-brand-blueDeep mb-4 flex items-center gap-2" data-i18n="route_b_title">
             <span>Shrirampur – Rahuri – Ahilyanagar – Pune</span>
           </h4>
 
@@ -1263,32 +1253,32 @@
           </p>
 
           <!-- Milestones -->
-          <div class="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-brand-cyan">
+          <div class="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-brand-blue">
             <div class="relative">
-              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-navy border-2 border-brand-cyan"></div>
-              <div class="font-bold text-xs text-brand-navy">Shrirampur</div>
+              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-blueDeep border-2 border-brand-blue"></div>
+              <div class="font-bold text-xs text-brand-blueDeep">Shrirampur</div>
               <div class="text-[11px] text-slate-500">Doorstep or major central junctions</div>
             </div>
             <div class="relative">
-              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-cyan"></div>
-              <div class="font-bold text-xs text-brand-navy">Rahuri</div>
+              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-blue"></div>
+              <div class="font-bold text-xs text-brand-blueDeep">Rahuri</div>
               <div class="text-[11px] text-slate-500">Rahuri Factory, MPKV Agriculture University</div>
             </div>
             <div class="relative">
-              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-cyan"></div>
-              <div class="font-bold text-xs text-brand-navy">Ahilyanagar (Ahmednagar) & Shirur</div>
+              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-green"></div>
+              <div class="font-bold text-xs text-brand-blueDeep">Ahilyanagar (Ahmednagar) & Shirur</div>
               <div class="text-[11px] text-slate-500">Ahmednagar Bypass, Supa, Shirur, Shikrapur</div>
             </div>
             <div class="relative">
-              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-navy border-2 border-brand-cyan"></div>
-              <div class="font-bold text-xs text-brand-navy">Pune Eastern Corridor</div>
+              <div class="absolute -left-6 top-1 w-3 h-3 rounded-full bg-brand-blueDeep border-2 border-brand-green"></div>
+              <div class="font-bold text-xs text-brand-blueDeep">Pune Eastern Corridor</div>
               <div class="text-[11px] text-slate-500">Wagholi, Kharadi IT Park, Viman Nagar, Pune Airport</div>
             </div>
           </div>
 
-          <div class="mt-6 pt-4 border-t border-slate-200 flex justify-between items-center">
+          <div class="mt-6 pt-4 border-t border-blue-100 flex justify-between items-center">
             <span class="text-xs font-medium text-slate-500">Approx. 195 km • 4.5 - 5 hrs</span>
-            <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20via%20Ahilyanagar%20route." target="_blank" class="text-xs font-bold text-brand-blue hover:text-sky-600 transition flex items-center gap-1" data-i18n="route_b_btn">
+            <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20via%20Ahilyanagar%20route." target="_blank" class="text-xs font-bold text-brand-blue hover:underline transition flex items-center gap-1" data-i18n="route_b_btn">
               Book this route <i class="fa-solid fa-chevron-right text-[10px]"></i>
             </a>
           </div>
@@ -1297,77 +1287,77 @@
       </div>
 
       <!-- Other Travel Options -->
-      <div class="bg-slate-50 rounded-3xl p-6 sm:p-8 border border-slate-200">
+      <div class="bg-blue-50/60 rounded-3xl p-6 sm:p-8 border border-blue-200">
         <div class="flex items-center gap-2 mb-6">
           <i class="fa-solid fa-compass text-brand-blue text-xl"></i>
-          <h4 class="font-display font-bold text-xl text-brand-navy" data-i18n="other_routes_title">Other Travel Options Available</h4>
+          <h4 class="font-display font-bold text-xl text-brand-blueDeep" data-i18n="other_routes_title">Other Travel Options Available</h4>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-white p-4 rounded-xl border border-slate-100 flex items-start gap-3">
-            <div class="w-9 h-9 rounded-lg bg-sky-50 text-brand-blue flex items-center justify-center shrink-0">
+          <div class="bg-white p-4 rounded-2xl border border-blue-200 flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center shrink-0">
               <i class="fa-solid fa-arrow-right-arrow-left"></i>
             </div>
             <div>
-              <div class="font-bold text-xs text-brand-navy" data-i18n="other_r1_title">Pune – Shrirampur Return</div>
+              <div class="font-bold text-xs text-brand-blueDeep" data-i18n="other_r1_title">Pune – Shrirampur Return</div>
               <div class="text-[11px] text-slate-500 mt-0.5" data-i18n="other_r1_desc">Daily return cabs scheduled from morning to late night</div>
             </div>
           </div>
 
-          <div class="bg-white p-4 rounded-xl border border-slate-100 flex items-start gap-3">
-            <div class="w-9 h-9 rounded-lg bg-sky-50 text-brand-blue flex items-center justify-center shrink-0">
+          <div class="bg-white p-4 rounded-2xl border border-blue-200 flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center shrink-0">
               <i class="fa-solid fa-plane-arrival"></i>
             </div>
             <div>
-              <div class="font-bold text-xs text-brand-navy" data-i18n="other_r2_title">Airport Transfers</div>
+              <div class="font-bold text-xs text-brand-blueDeep" data-i18n="other_r2_title">Airport Transfers</div>
               <div class="text-[11px] text-slate-500 mt-0.5" data-i18n="other_r2_desc">Direct pickup & drop to Pune International Airport (PNQ)</div>
             </div>
           </div>
 
-          <div class="bg-white p-4 rounded-xl border border-slate-100 flex items-start gap-3">
-            <div class="w-9 h-9 rounded-lg bg-sky-50 text-brand-blue flex items-center justify-center shrink-0">
+          <div class="bg-white p-4 rounded-2xl border border-blue-200 flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center shrink-0">
               <i class="fa-solid fa-train"></i>
             </div>
             <div>
-              <div class="font-bold text-xs text-brand-navy" data-i18n="other_r3_title">Railway Station Transfers</div>
+              <div class="font-bold text-xs text-brand-blueDeep" data-i18n="other_r3_title">Railway Station Transfers</div>
               <div class="text-[11px] text-slate-500 mt-0.5" data-i18n="other_r3_desc">Connecting Pune Station, Shivajinagar & Hadapsar</div>
             </div>
           </div>
 
-          <div class="bg-white p-4 rounded-xl border border-slate-100 flex items-start gap-3">
-            <div class="w-9 h-9 rounded-lg bg-sky-50 text-brand-blue flex items-center justify-center shrink-0">
+          <div class="bg-white p-4 rounded-2xl border border-blue-200 flex items-start gap-3">
+            <div class="w-9 h-9 rounded-xl bg-lime-50 text-lime-700 flex items-center justify-center shrink-0">
               <i class="fa-solid fa-location-crosshairs"></i>
             </div>
             <div>
-              <div class="font-bold text-xs text-brand-navy" data-i18n="other_r4_title">Custom Pickup & Drop</div>
+              <div class="font-bold text-xs text-brand-blueDeep" data-i18n="other_r4_title">Custom Pickup & Drop</div>
               <div class="text-[11px] text-slate-500 mt-0.5" data-i18n="other_r4_desc">Hinjawadi, Magarpatta, Baner, Kothrud or any specific locality</div>
             </div>
           </div>
         </div>
 
-        <div class="mt-6 text-center text-xs text-slate-500">
+        <div class="mt-6 text-center text-xs text-slate-600">
           <i class="fa-solid fa-circle-exclamation text-brand-blue mr-1"></i>
-          <strong>Contact us for current timings, routes and fares.</strong> Call or WhatsApp <a href="tel:9529657004" class="font-bold text-brand-navy underline">9529657004</a>.
+          <strong>Contact us for current timings, routes and fares.</strong> Call or WhatsApp <a href="tel:9529657004" class="font-bold text-brand-blueDeep underline">9529657004</a>.
         </div>
       </div>
 
     </div>
   </section>
 
-  <!-- Why Choose Daily Pune Cab? -->
-  <section id="why-us" class="py-20 bg-white">
+  <!-- Why Choose DailyCab? -->
+  <section id="why-us" class="py-20 bg-slate-50 border-t border-blue-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         
         <!-- Left: Feature Badges -->
         <div class="lg:col-span-6 space-y-6">
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-100 text-brand-blue" data-i18n="why_pill">
+          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-electric-future" data-i18n="why_pill">
             <i class="fa-solid fa-award"></i> The Preferred Choice
           </div>
 
-          <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-brand-navy" data-i18n="why_title">
-            WHY DAILY PUNE CAB?
+          <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-brand-blueDeep" data-i18n="why_title">
+            WHY DAILYCAB?
           </h2>
 
           <p class="text-slate-600 text-sm sm:text-base leading-relaxed" data-i18n="why_sub">
@@ -1377,62 +1367,62 @@
           <!-- 6 Pillars -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
             
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-sky-100 text-brand-blue flex items-center justify-center shrink-0 text-base font-bold">
+            <div class="p-4 rounded-2xl bg-white border border-blue-200 flex items-start gap-3 shadow-sm">
+              <div class="w-10 h-10 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center shrink-0 text-base font-bold">
                 <i class="fa-solid fa-calendar-check"></i>
               </div>
               <div>
-                <h4 class="font-bold text-sm text-brand-navy" data-i18n="why_p1_title">Convenient Advance Booking</h4>
+                <h4 class="font-bold text-sm text-brand-blueDeep" data-i18n="why_p1_title">Convenient Advance Booking</h4>
                 <p class="text-xs text-slate-500 mt-0.5" data-i18n="why_p1_desc">Pre-reserve your seat or private cab days in advance via App or Web.</p>
               </div>
             </div>
 
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-sky-100 text-brand-blue flex items-center justify-center shrink-0 text-base font-bold">
+            <div class="p-4 rounded-2xl bg-white border border-blue-200 flex items-start gap-3 shadow-sm">
+              <div class="w-10 h-10 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center shrink-0 text-base font-bold">
                 <i class="fa-solid fa-arrows-split-up-and-left"></i>
               </div>
               <div>
-                <h4 class="font-bold text-sm text-brand-navy" data-i18n="why_p2_title">Seat Sharing & Private Options</h4>
+                <h4 class="font-bold text-sm text-brand-blueDeep" data-i18n="why_p2_title">Seat Sharing & Private Options</h4>
                 <p class="text-xs text-slate-500 mt-0.5" data-i18n="why_p2_desc">Flexible travel choices matching your budget & privacy.</p>
               </div>
             </div>
 
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-sky-100 text-brand-blue flex items-center justify-center shrink-0 text-base font-bold">
+            <div class="p-4 rounded-2xl bg-white border border-blue-200 flex items-start gap-3 shadow-sm">
+              <div class="w-10 h-10 rounded-xl bg-lime-50 text-lime-700 flex items-center justify-center shrink-0 text-base font-bold">
                 <i class="fa-solid fa-wallet"></i>
               </div>
               <div>
-                <h4 class="font-bold text-sm text-brand-navy" data-i18n="why_p3_title">Affordable Travel Choices</h4>
+                <h4 class="font-bold text-sm text-brand-blueDeep" data-i18n="why_p3_title">Affordable Travel Choices</h4>
                 <p class="text-xs text-slate-500 mt-0.5" data-i18n="why_p3_desc">Transparent fares with no sudden surge pricing.</p>
               </div>
             </div>
 
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-sky-100 text-brand-blue flex items-center justify-center shrink-0 text-base font-bold">
+            <div class="p-4 rounded-2xl bg-white border border-blue-200 flex items-start gap-3 shadow-sm">
+              <div class="w-10 h-10 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center shrink-0 text-base font-bold">
                 <i class="fa-solid fa-car"></i>
               </div>
               <div>
-                <h4 class="font-bold text-sm text-brand-navy" data-i18n="why_p4_title">Comfortable Vehicles</h4>
+                <h4 class="font-bold text-sm text-brand-blueDeep" data-i18n="why_p4_title">Comfortable Vehicles</h4>
                 <p class="text-xs text-slate-500 mt-0.5" data-i18n="why_p4_desc">Air-conditioned, modern sedans & SUVs with neat interiors.</p>
               </div>
             </div>
 
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-sky-100 text-brand-blue flex items-center justify-center shrink-0 text-base font-bold">
+            <div class="p-4 rounded-2xl bg-white border border-blue-200 flex items-start gap-3 shadow-sm">
+              <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 text-base font-bold">
                 <i class="fa-brands fa-whatsapp text-lg"></i>
               </div>
               <div>
-                <h4 class="font-bold text-sm text-brand-navy" data-i18n="why_p5_title">Easy WhatsApp Booking</h4>
+                <h4 class="font-bold text-sm text-brand-blueDeep" data-i18n="why_p5_title">Easy WhatsApp Booking</h4>
                 <p class="text-xs text-slate-500 mt-0.5" data-i18n="why_p5_desc">Send a quick message and receive immediate confirmation.</p>
               </div>
             </div>
 
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 flex items-start gap-3">
-              <div class="w-10 h-10 rounded-xl bg-sky-100 text-brand-blue flex items-center justify-center shrink-0 text-base font-bold">
+            <div class="p-4 rounded-2xl bg-white border border-blue-200 flex items-start gap-3 shadow-sm">
+              <div class="w-10 h-10 rounded-xl bg-blue-50 text-brand-blue flex items-center justify-center shrink-0 text-base font-bold">
                 <i class="fa-solid fa-mobile-screen"></i>
               </div>
               <div>
-                <h4 class="font-bold text-sm text-brand-navy" data-i18n="why_p6_title">App & Online Booking</h4>
+                <h4 class="font-bold text-sm text-brand-blueDeep" data-i18n="why_p6_title">App & Online Booking</h4>
                 <p class="text-xs text-slate-500 mt-0.5" data-i18n="why_p6_desc">Mobile App with Ride History + website at https://dailycab.co.in</p>
               </div>
             </div>
@@ -1442,52 +1432,52 @@
 
         <!-- Right: Dedicated CTA Box -->
         <div class="lg:col-span-6">
-          <div class="relative bg-gradient-to-br from-brand-navy to-brand-navyLight text-white rounded-3xl p-8 sm:p-10 shadow-2xl border-4 border-sky-400/30">
+          <div class="relative futuristic-card rounded-3xl p-8 sm:p-10">
             
-            <div class="text-brand-cyan text-4xl mb-4">
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-200 text-brand-blue flex items-center justify-center text-2xl mb-4">
               <i class="fa-solid fa-bullhorn"></i>
             </div>
 
-            <h3 class="font-display font-black text-2xl sm:text-3xl text-white mb-2" data-i18n="cta_box_title">
+            <h3 class="font-display font-black text-2xl sm:text-3xl text-brand-blueDeep mb-2" data-i18n="cta_box_title">
               BOOK YOUR JOURNEY TODAY!
             </h3>
 
-            <p class="text-brand-cyanLight font-semibold text-base mb-6" data-i18n="cta_box_tagline">
-              DAILY PUNE CAB — Making Every Journey Easier.
+            <p class="text-brand-blue font-semibold text-base mb-6" data-i18n="cta_box_tagline">
+              DAILYCAB — Making Every Journey Easier.
             </p>
 
-            <div class="space-y-4 text-sm bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/10 mb-6">
+            <div class="space-y-4 text-sm bg-blue-50/70 p-6 rounded-2xl border border-blue-200 mb-6">
               <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-full bg-brand-cyan text-brand-navy flex items-center justify-center font-bold text-lg">
+                <div class="w-10 h-10 rounded-full bg-brand-blue text-white flex items-center justify-center font-bold text-lg">
                   <i class="fa-solid fa-phone"></i>
                 </div>
                 <div>
-                  <div class="text-xs text-slate-400" data-i18n="cta_box_phone_lbl">Call / WhatsApp Direct Line</div>
-                  <a href="tel:9529657004" class="text-lg font-bold text-white hover:text-brand-cyanLight transition">9529657004</a>
+                  <div class="text-xs text-slate-500" data-i18n="cta_box_phone_lbl">Call / WhatsApp Direct Line</div>
+                  <a href="tel:9529657004" class="text-lg font-bold text-brand-blueDeep hover:text-brand-blue transition">9529657004</a>
                 </div>
               </div>
 
-              <div class="flex items-center gap-3 pt-3 border-t border-white/10">
-                <div class="w-10 h-10 rounded-full bg-brand-cyan text-brand-navy flex items-center justify-center font-bold text-lg">
+              <div class="flex items-center gap-3 pt-3 border-t border-blue-200">
+                <div class="w-10 h-10 rounded-full bg-brand-green text-brand-blueDeep flex items-center justify-center font-bold text-lg">
                   <i class="fa-solid fa-globe"></i>
                 </div>
                 <div>
-                  <div class="text-xs text-slate-400" data-i18n="cta_box_web_lbl">Official Website</div>
-                  <a href="https://dailycab.co.in" target="_blank" class="text-base font-bold text-white hover:text-brand-cyanLight transition">https://dailycab.co.in</a>
+                  <div class="text-xs text-slate-500" data-i18n="cta_box_web_lbl">Official Website</div>
+                  <a href="https://dailycab.co.in" target="_blank" class="text-base font-bold text-brand-blueDeep hover:text-brand-blue transition">https://dailycab.co.in</a>
                 </div>
               </div>
             </div>
 
             <div class="flex flex-col sm:flex-row gap-3">
-              <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20my%20journey%20today." target="_blank" class="flex-1 py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-sm text-center transition flex items-center justify-center gap-2 shadow-lg">
+              <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20my%20journey%20today." target="_blank" class="flex-1 py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm text-center transition flex items-center justify-center gap-2 shadow-md">
                 <i class="fa-brands fa-whatsapp text-lg"></i> WhatsApp Booking
               </a>
-              <a href="tel:9529657004" class="flex-1 py-3.5 px-4 rounded-xl bg-brand-blue hover:bg-sky-600 text-white font-bold text-sm text-center transition flex items-center justify-center gap-2 shadow-lg">
+              <a href="tel:9529657004" class="flex-1 py-3.5 px-4 rounded-xl btn-bio-electric font-bold text-sm text-center transition flex items-center justify-center gap-2">
                 <i class="fa-solid fa-phone"></i> Direct Call
               </a>
             </div>
 
-            <div class="mt-4 text-[11px] text-slate-400 text-center italic" data-i18n="cta_box_disclaimer">
+            <div class="mt-4 text-[11px] text-slate-500 text-center italic" data-i18n="cta_box_disclaimer">
               *Travel subject to vehicle availability and applicable booking terms.
             </div>
 
@@ -1500,14 +1490,14 @@
   </section>
 
   <!-- Fare Guide Section -->
-  <section id="fares" class="py-20 bg-slate-50 border-t border-slate-200">
+  <section id="fares" class="py-20 bg-white border-t border-blue-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
-      <div class="text-center max-w-3xl mx-auto mb-16">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-100 text-brand-blue mb-3" data-i18n="fares_pill">
+      <div class="text-center max-w-3xl mx-auto mb-14">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-electric-future mb-3" data-i18n="fares_pill">
           <i class="fa-solid fa-receipt"></i> Transparent Rates
         </div>
-        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-brand-navy" data-i18n="fares_title">
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-brand-blueDeep" data-i18n="fares_title">
           Fare Guide & Estimates
         </h2>
         <p class="mt-3 text-slate-600 text-sm sm:text-base" data-i18n="fares_sub">
@@ -1519,79 +1509,79 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
         
         <!-- Tier 1 -->
-        <div class="bg-white rounded-3xl p-8 shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div class="glass-panel-dark hover-lift rounded-3xl p-8 flex flex-col justify-between">
           <div>
-            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Most Economical</div>
-            <h3 class="font-display font-bold text-2xl text-brand-navy mb-2" data-i18n="fare_tier1_title">Seat Sharing</h3>
+            <div class="text-xs font-bold text-brand-blue uppercase tracking-wider mb-2">Most Economical</div>
+            <h3 class="font-display font-bold text-2xl text-brand-blueDeep mb-2" data-i18n="fare_tier1_title">Seat Sharing</h3>
             <div class="flex items-baseline gap-1 my-4">
               <span class="text-xs text-slate-500 font-semibold">Starting from</span>
-              <span class="text-4xl font-black text-emerald-600">₹550</span>
+              <span class="text-4xl font-black text-emerald-700">₹550</span>
               <span class="text-xs text-slate-500 font-medium">/ seat</span>
             </div>
             <p class="text-xs text-slate-600 mb-6" data-i18n="fare_tier1_desc">
               Affordable daily commute between Shrirampur, Sangamner, Ahilyanagar and Pune city.
             </p>
             <ul class="space-y-3 text-xs text-slate-600 mb-8">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Fixed designated stops</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Standard 1 bag luggage allowance</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Full AC comfort during ride</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Advance seat reservation</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Fixed designated stops</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Standard 1 bag luggage allowance</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Full AC comfort during ride</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Advance seat reservation</li>
             </ul>
           </div>
-          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20please%20give%20me%20seat%20fare%20details." target="_blank" class="w-full py-3 rounded-xl bg-slate-100 text-brand-navy font-bold text-xs text-center hover:bg-brand-blue hover:text-white transition" data-i18n="fare_tier1_btn">
+          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20please%20give%20me%20seat%20fare%20details." target="_blank" class="w-full py-3 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep font-bold text-xs text-center hover:bg-brand-blue hover:text-white transition" data-i18n="fare_tier1_btn">
             Book Seat Online
           </a>
         </div>
 
         <!-- Tier 2 -->
-        <div class="bg-white rounded-3xl p-8 shadow-xl border-2 border-brand-blue flex flex-col justify-between relative">
-          <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brand-navy text-brand-cyan text-xs font-bold px-4 py-1 rounded-full uppercase tracking-wider">
+        <div class="futuristic-card hover-lift rounded-3xl p-8 flex flex-col justify-between relative">
+          <div class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-brand-blue text-white text-xs font-bold px-4 py-1 rounded-full uppercase tracking-wider shadow">
             Best for Families
           </div>
           <div>
-            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Complete Car</div>
-            <h3 class="font-display font-bold text-2xl text-brand-navy mb-2" data-i18n="fare_tier2_title">Private Sedan (Dzire / Etios)</h3>
+            <div class="text-xs font-bold text-brand-blue uppercase tracking-wider mb-2">Complete Car</div>
+            <h3 class="font-display font-bold text-2xl text-brand-blueDeep mb-2" data-i18n="fare_tier2_title">Private Sedan (Dzire / Etios)</h3>
             <div class="flex items-baseline gap-1 my-4">
               <span class="text-xs text-slate-500 font-semibold">Starting from</span>
-              <span class="text-4xl font-black text-brand-navy">₹2,499</span>
+              <span class="text-4xl font-black text-brand-blueDeep">₹2,499</span>
               <span class="text-xs text-slate-500 font-medium">/ trip</span>
             </div>
             <p class="text-xs text-slate-600 mb-6" data-i18n="fare_tier2_desc">
               Private door-to-door transportation for up to 4 passengers with plenty of boot space.
             </p>
             <ul class="space-y-3 text-xs text-slate-600 mb-8">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Doorstep pickup & drop anywhere in Pune</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Up to 4 passengers capacity</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Stop anytime for refreshments/tea</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Tolls & parking assistance</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Doorstep pickup & drop anywhere in Pune</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Up to 4 passengers capacity</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Stop anytime for refreshments/tea</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Tolls & parking assistance</li>
             </ul>
           </div>
-          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20inquire%20about%20a%20Private%20Sedan%20booking." target="_blank" class="w-full py-3 rounded-xl bg-brand-navy text-white font-bold text-xs text-center hover:bg-brand-blue transition shadow-md" data-i18n="fare_tier2_btn">
+          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20inquire%20about%20a%20Private%20Sedan%20booking." target="_blank" class="w-full py-3 rounded-xl btn-bio-electric font-bold text-xs text-center transition" data-i18n="fare_tier2_btn">
             Book Full Sedan
           </a>
         </div>
 
         <!-- Tier 3 -->
-        <div class="bg-white rounded-3xl p-8 shadow-sm border border-slate-200 flex flex-col justify-between">
+        <div class="glass-panel-dark hover-lift rounded-3xl p-8 flex flex-col justify-between">
           <div>
-            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Group & Extra Luggage</div>
-            <h3 class="font-display font-bold text-2xl text-brand-navy mb-2" data-i18n="fare_tier3_title">Private SUV (Ertiga / Innova)</h3>
+            <div class="text-xs font-bold text-lime-700 uppercase tracking-wider mb-2">Group & Extra Luggage</div>
+            <h3 class="font-display font-bold text-2xl text-brand-blueDeep mb-2" data-i18n="fare_tier3_title">Private SUV (Ertiga / Innova)</h3>
             <div class="flex items-baseline gap-1 my-4">
               <span class="text-xs text-slate-500 font-semibold">Starting from</span>
-              <span class="text-4xl font-black text-brand-navy">₹3,499</span>
+              <span class="text-4xl font-black text-brand-blueDeep">₹3,499</span>
               <span class="text-xs text-slate-500 font-medium">/ trip</span>
             </div>
             <p class="text-xs text-slate-600 mb-6" data-i18n="fare_tier3_desc">
               Comfortable travel for 6 to 7 people, airport luggage runs and long weekend getaways.
             </p>
             <ul class="space-y-3 text-xs text-slate-600 mb-8">
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> 6-7 passenger seating capacity</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Dual air conditioning</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Airport & Railway pickup ready</li>
-              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-500"></i> Flexible round trip packages</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> 6-7 passenger seating capacity</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Dual air conditioning</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Airport & Railway pickup ready</li>
+              <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-600"></i> Flexible round trip packages</li>
             </ul>
           </div>
-          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20inquire%20about%20an%20SUV%20booking." target="_blank" class="w-full py-3 rounded-xl bg-slate-100 text-brand-navy font-bold text-xs text-center hover:bg-brand-blue hover:text-white transition" data-i18n="fare_tier3_btn">
+          <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20inquire%20about%20an%20SUV%20booking." target="_blank" class="w-full py-3 rounded-xl bg-blue-50 border border-blue-200 text-brand-blueDeep font-bold text-xs text-center hover:bg-brand-blue hover:text-white transition" data-i18n="fare_tier3_btn">
             Book Private SUV
           </a>
         </div>
@@ -1602,61 +1592,61 @@
   </section>
 
   <!-- FAQs Section -->
-  <section id="faq" class="py-20 bg-white">
+  <section id="faq" class="py-20 bg-slate-50 border-t border-blue-100">
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
       
-      <div class="text-center mb-16">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-100 text-brand-blue mb-3" data-i18n="faq_pill">
+      <div class="text-center mb-14">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-electric-future mb-3" data-i18n="faq_pill">
           <i class="fa-solid fa-circle-question"></i> Got Questions?
         </div>
-        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-brand-navy" data-i18n="faq_title">
+        <h2 class="font-display font-extrabold text-3xl sm:text-4xl text-brand-blueDeep" data-i18n="faq_title">
           Frequently Asked Questions
         </h2>
         <p class="mt-3 text-slate-600 text-sm" data-i18n="faq_sub">
-          Everything you need to know about booking, our new mobile application, routes, and travelling with Daily Pune Cab.
+          Everything you need to know about booking, our new mobile application, routes, and travelling with DailyCab.
         </p>
       </div>
 
       <!-- Accordion Items -->
       <div class="space-y-4" id="faq-accordion">
         
-        <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50/50 faq-item">
-          <button class="w-full flex justify-between items-center text-left font-display font-bold text-base text-brand-navy focus:outline-none" onclick="toggleFaq(this)">
-            <span>How does the new Daily Pune Cab Mobile App work?</span>
+        <div class="border border-blue-200 rounded-2xl p-5 bg-white shadow-sm faq-item">
+          <button class="w-full flex justify-between items-center text-left font-display font-bold text-base text-brand-blueDeep focus:outline-none" onclick="toggleFaq(this)">
+            <span>How does the new DailyCab Mobile App work?</span>
             <i class="fa-solid fa-chevron-down text-brand-blue transition-transform duration-300"></i>
           </button>
-          <div class="faq-content hidden pt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-200 mt-3">
+          <div class="faq-content hidden pt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-blue-100 mt-3">
             The mobile application allows passengers to book seats or private cabs in 3 taps, view full past <strong>ride history</strong>, download official GST tax invoices, track their driver's live GPS location, and re-book frequent trips between Shrirampur and Pune instantly.
           </div>
         </div>
 
-        <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50/50 faq-item">
-          <button class="w-full flex justify-between items-center text-left font-display font-bold text-base text-brand-navy focus:outline-none" onclick="toggleFaq(this)">
+        <div class="border border-blue-200 rounded-2xl p-5 bg-white shadow-sm faq-item">
+          <button class="w-full flex justify-between items-center text-left font-display font-bold text-base text-brand-blueDeep focus:outline-none" onclick="toggleFaq(this)">
             <span>Can I still book via WhatsApp or Phone call?</span>
             <i class="fa-solid fa-chevron-down text-brand-blue transition-transform duration-300"></i>
           </button>
-          <div class="faq-content hidden pt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-200 mt-3">
+          <div class="faq-content hidden pt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-blue-100 mt-3">
             Yes, absolutely! You can continue booking directly by calling or messaging us on WhatsApp at <strong>9529657004</strong> or through our website <strong>https://dailycab.co.in</strong>. All bookings sync seamlessly so your ride details and receipts remain accessible.
           </div>
         </div>
 
-        <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50/50 faq-item">
-          <button class="w-full flex justify-between items-center text-left font-display font-bold text-base text-brand-navy focus:outline-none" onclick="toggleFaq(this)">
+        <div class="border border-blue-200 rounded-2xl p-5 bg-white shadow-sm faq-item">
+          <button class="w-full flex justify-between items-center text-left font-display font-bold text-base text-brand-blueDeep focus:outline-none" onclick="toggleFaq(this)">
             <span>How do I view my Ride History and past invoices?</span>
             <i class="fa-solid fa-chevron-down text-brand-blue transition-transform duration-300"></i>
           </button>
-          <div class="faq-content hidden pt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-200 mt-3">
-            Simply log in to the Daily Pune Cab app with your registered mobile number. Under the "Ride History" tab, you will find every completed and upcoming journey, with individual trip breakdowns, driver ratings, route details, and a one-click "Download PDF Invoice" button.
+          <div class="faq-content hidden pt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-blue-100 mt-3">
+            Simply log in to the DailyCab portal or app with your registered 10-digit mobile number. Under the Bookings/History tab, you will find every completed and upcoming journey with trip details and driver assignment.
           </div>
         </div>
 
-        <div class="border border-slate-200 rounded-2xl p-5 bg-slate-50/50 faq-item">
-          <button class="w-full flex justify-between items-center text-left font-display font-bold text-base text-brand-navy focus:outline-none" onclick="toggleFaq(this)">
+        <div class="border border-blue-200 rounded-2xl p-5 bg-white shadow-sm faq-item">
+          <button class="w-full flex justify-between items-center text-left font-display font-bold text-base text-brand-blueDeep focus:outline-none" onclick="toggleFaq(this)">
             <span>What are the daily timings between Shrirampur and Pune?</span>
             <i class="fa-solid fa-chevron-down text-brand-blue transition-transform duration-300"></i>
           </button>
-          <div class="faq-content hidden pt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-200 mt-3">
-            We operate multiple daily trips starting early morning through late evening from both Shrirampur and Pune. Seat sharing cabs depart on frequent scheduled slots. Contact us at 9529657004 or open the app to view live available slots.
+          <div class="faq-content hidden pt-3 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-blue-100 mt-3">
+            We operate multiple daily trips starting early morning through late evening from both Shrirampur and Pune. Seat sharing cabs depart on frequent scheduled slots. Contact us at 9529657004 or open the app portal to view live available slots.
           </div>
         </div>
 
@@ -1666,69 +1656,69 @@
   </section>
 
   <!-- Contact Section -->
-  <section id="contact" class="py-20 bg-white">
+  <section id="contact" class="py-20 bg-white border-t border-blue-100">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
-      <div class="bg-gradient-to-br from-brand-navy via-brand-navyLight to-slate-900 rounded-3xl p-8 sm:p-12 text-white shadow-2xl relative overflow-hidden">
+      <div class="bg-blue-50/70 border border-blue-200 rounded-3xl p-8 sm:p-12 shadow-sm relative overflow-hidden">
         
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
           
           <div class="lg:col-span-7 space-y-6">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-brand-cyanLight border border-white/15" data-i18n="contact_pill">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider badge-electric-future" data-i18n="contact_pill">
               <i class="fa-solid fa-phone-volume"></i> 24/7 Helpline & Dispatch
             </div>
 
-            <h2 class="font-display font-black text-3xl sm:text-4xl text-white" data-i18n="contact_title">
-              Get In Touch With Daily Pune Cab
+            <h2 class="font-display font-black text-3xl sm:text-4xl text-brand-blueDeep" data-i18n="contact_title">
+              Get In Touch With DailyCab
             </h2>
 
-            <p class="text-slate-300 text-sm leading-relaxed max-w-xl" data-i18n="contact_sub">
+            <p class="text-slate-600 text-sm leading-relaxed max-w-xl" data-i18n="contact_sub">
               Have questions regarding seat availability, app installation, corporate contracts, or special timing requests? Contact our dispatch team directly.
             </p>
 
             <div class="space-y-4 pt-2">
               
               <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-brand-cyan text-xl border border-white/10">
+                <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-brand-blue text-xl border border-blue-200 shadow-sm">
                   <i class="fa-solid fa-phone"></i>
                 </div>
                 <div>
-                  <div class="text-xs text-slate-400">Call & Booking Phone</div>
-                  <a href="tel:9529657004" class="text-lg font-bold text-white hover:text-brand-cyanLight transition">9529657004</a>
+                  <div class="text-xs text-slate-500">Call & Booking Phone</div>
+                  <a href="tel:9529657004" class="text-lg font-bold text-brand-blueDeep hover:text-brand-blue transition">9529657004</a>
                 </div>
               </div>
 
               <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-xl border border-emerald-500/30">
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 flex items-center justify-center text-emerald-600 text-xl border border-emerald-200 shadow-sm">
                   <i class="fa-brands fa-whatsapp"></i>
                 </div>
                 <div>
-                  <div class="text-xs text-slate-400">Instant WhatsApp Booking</div>
-                  <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20would%20like%20to%20book%20a%20cab." target="_blank" class="text-lg font-bold text-emerald-400 hover:underline transition">
+                  <div class="text-xs text-slate-500">Instant WhatsApp Booking</div>
+                  <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20would%20like%20to%20book%20a%20cab." target="_blank" class="text-lg font-bold text-emerald-700 hover:underline transition">
                     +91 9529657004
                   </a>
                 </div>
               </div>
 
               <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-brand-cyan text-xl border border-white/10">
+                <div class="w-12 h-12 rounded-2xl bg-white flex items-center justify-center text-brand-blue text-xl border border-blue-200 shadow-sm">
                   <i class="fa-solid fa-globe"></i>
                 </div>
                 <div>
-                  <div class="text-xs text-slate-400">Official Website</div>
-                  <a href="https://dailycab.co.in" target="_blank" class="text-base font-bold text-white hover:text-brand-cyanLight transition">
+                  <div class="text-xs text-slate-500">Official Website</div>
+                  <a href="https://dailycab.co.in" target="_blank" class="text-base font-bold text-brand-blueDeep hover:text-brand-blue transition">
                     https://dailycab.co.in
                   </a>
                 </div>
               </div>
 
               <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-brand-cyan text-xl border border-white/10">
+                <div class="w-12 h-12 rounded-2xl bg-lime-50 flex items-center justify-center text-lime-700 text-xl border border-lime-200 shadow-sm">
                   <i class="fa-solid fa-location-dot"></i>
                 </div>
                 <div>
-                  <div class="text-xs text-slate-400">Headquarters / Operations</div>
-                  <div class="text-sm font-semibold text-white">Shrirampur ⇄ Pune Route Transit Network, Maharashtra</div>
+                  <div class="text-xs text-slate-500">Headquarters / Operations</div>
+                  <div class="text-sm font-semibold text-brand-blueDeep">Shrirampur ⇄ Pune Route Transit Network, Maharashtra</div>
                 </div>
               </div>
 
@@ -1736,24 +1726,24 @@
           </div>
 
           <!-- Quick Message Card -->
-          <div class="lg:col-span-5 bg-white text-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl">
-            <h3 class="font-display font-bold text-xl text-brand-navy mb-2" data-i18n="contact_form_title">Send an Inquiry / Get App Link</h3>
+          <div class="lg:col-span-5 futuristic-card rounded-3xl p-6 sm:p-8">
+            <h3 class="font-display font-bold text-xl text-brand-blueDeep mb-2" data-i18n="contact_form_title">Send an Inquiry / Get App Link</h3>
             <p class="text-xs text-slate-500 mb-5" data-i18n="contact_form_sub">Enter your details below to get immediate cab details or mobile app download link via WhatsApp.</p>
 
             <form onsubmit="handleInquirySubmit(event)" class="space-y-3.5">
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lbl_customer_name">Your Name</label>
-                <input type="text" id="inq-name" required placeholder="Enter your full name" data-i18n-placeholder="ph_inq_name" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-blue focus:outline-none">
+                <input type="text" id="inq-name" required placeholder="Enter your full name" data-i18n-placeholder="ph_inq_name" class="w-full text-xs bg-slate-50 border border-blue-200 rounded-xl px-3 py-2.5 text-slate-900">
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="lbl_customer_phone">Phone Number</label>
-                <input type="tel" id="inq-phone" required pattern="[0-9]{10}" placeholder="10-digit mobile number" data-i18n-placeholder="ph_inq_phone" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-blue focus:outline-none">
+                <input type="tel" id="inq-phone" required pattern="[0-9]{10}" placeholder="10-digit mobile number" data-i18n-placeholder="ph_inq_phone" class="w-full text-xs bg-slate-50 border border-blue-200 rounded-xl px-3 py-2.5 text-slate-900">
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-700 mb-1">Inquiry / Requirements</label>
-                <textarea id="inq-message" rows="3" required placeholder="e.g. Please send me app link and cab timings for Pune on Friday..." data-i18n-placeholder="ph_inq_message" class="w-full text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 focus:ring-2 focus:ring-brand-blue focus:outline-none"></textarea>
+                <textarea id="inq-message" rows="3" required placeholder="e.g. Please send me app link and cab timings for Pune on Friday..." data-i18n-placeholder="ph_inq_message" class="w-full text-xs bg-slate-50 border border-blue-200 rounded-xl px-3 py-2.5 text-slate-900"></textarea>
               </div>
-              <button type="submit" class="w-full py-3 rounded-xl bg-brand-navy hover:bg-brand-navyLight text-brand-cyanLight font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2" data-i18n="btn_send_inquiry">
+              <button type="submit" class="w-full py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2" data-i18n="btn_send_inquiry">
                 <i class="fa-solid fa-paper-plane mr-1.5"></i> Send via WhatsApp
               </button>
             </form>
@@ -1767,19 +1757,24 @@
   </section>
 
   <!-- Footer -->
-  <footer class="bg-brand-navyDark text-slate-400 text-xs py-12 border-t border-white/5">
+  <footer class="bg-brand-blueDeep text-blue-100 text-xs py-12 border-t border-blue-900/50">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       
       <div class="grid grid-cols-1 md:grid-cols-4 gap-8 pb-10 border-b border-white/10">
         
         <div class="md:col-span-1 space-y-3">
-          <div class="font-display font-black text-2xl text-white tracking-tight flex items-center">
-            Daily<span class="text-brand-cyan">Cab</span>
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-brand-cream border border-blue-200 overflow-hidden shrink-0">
+              <img src="assets/dailycab-logo.jpg" alt="Daily Cab" class="w-full h-full object-cover">
+            </div>
+            <div class="font-display font-black text-2xl text-white tracking-tight">
+              daily <span class="text-brand-green">cab</span>
+            </div>
           </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed">
+          <p class="text-[11px] text-blue-200 leading-relaxed">
             Your Journey. Our Commitment. Providing top quality daily seat sharing and private cab travel between Shrirampur and Pune with full mobile app support.
           </p>
-          <div class="text-[11px] text-brand-cyan font-semibold">
+          <div class="text-[11px] text-brand-green font-semibold">
             COMFORTABLE | AFFORDABLE | RELIABLE
           </div>
         </div>
@@ -1787,7 +1782,7 @@
         <div>
           <h4 class="text-white font-bold text-xs uppercase tracking-wider mb-3">Our Services & App</h4>
           <ul class="space-y-2 text-[11px]">
-            <li><a href="app.html" class="hover:text-white transition text-brand-cyan font-semibold"><i class="fa-solid fa-mobile-screen mr-1"></i> Mobile App & Ride History</a></li>
+            <li><a href="app.html" class="hover:text-white transition text-brand-green font-semibold"><i class="fa-solid fa-mobile-screen mr-1"></i> Mobile App & Ride History</a></li>
             <li><a href="#services" class="hover:text-white transition" data-i18n="srv1_title">Seat Sharing Service</a></li>
             <li><a href="#services" class="hover:text-white transition" data-i18n="srv2_title">Private Cab Booking</a></li>
             <li><a href="#services" class="hover:text-white transition" data-i18n="srv3_title">Outstation Travel Packages</a></li>
@@ -1809,25 +1804,25 @@
         <div>
           <h4 class="text-white font-bold text-xs uppercase tracking-wider mb-3">Direct Contact</h4>
           <ul class="space-y-2 text-[11px]">
-            <li><i class="fa-solid fa-phone text-brand-cyan mr-1.5"></i> <a href="tel:9529657004" class="hover:text-white">9529657004</a></li>
-            <li><i class="fa-brands fa-whatsapp text-emerald-400 mr-1.5"></i> <a href="https://wa.me/919529657004" target="_blank" class="hover:text-white">9529657004</a></li>
-            <li><i class="fa-solid fa-globe text-brand-cyan mr-1.5"></i> <a href="https://dailycab.co.in" target="_blank" class="hover:text-white">https://dailycab.co.in</a></li>
-            <li class="pt-2 text-[10px] text-slate-500">Shrirampur, Ahmednagar District, Maharashtra</li>
+            <li><i class="fa-solid fa-phone text-brand-green mr-1.5"></i> <a href="tel:9529657004" class="hover:text-white">9529657004</a></li>
+            <li><i class="fa-brands fa-whatsapp text-brand-green mr-1.5"></i> <a href="https://wa.me/919529657004" target="_blank" class="hover:text-white">9529657004</a></li>
+            <li><i class="fa-solid fa-globe text-brand-green mr-1.5"></i> <a href="https://dailycab.co.in" target="_blank" class="hover:text-white">https://dailycab.co.in</a></li>
+            <li class="pt-2 text-[10px] text-blue-200/80">Shrirampur, Ahilyanagar District, Maharashtra</li>
           </ul>
         </div>
 
       </div>
 
-      <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] text-slate-500">
+      <div class="pt-6 flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] text-blue-200/80">
         <div>
-          &copy; <span id="current-year"></span> Daily Pune Cab. All Rights Reserved.
+          &copy; <span id="current-year"></span> DailyCab (Daily Pune Cab). All Rights Reserved.
         </div>
-        <div class="flex flex-wrap items-center justify-center gap-3 font-semibold text-slate-300">
-          <a href="about.html" class="hover:text-brand-cyan transition">About Us</a>
-          <span class="text-slate-600">•</span>
-          <a href="privacy-policy.html" class="hover:text-brand-cyan transition">Privacy Policy</a>
-          <span class="text-slate-600">•</span>
-          <a href="terms.html" class="hover:text-brand-cyan transition">Terms &amp; Conditions</a>
+        <div class="flex flex-wrap items-center justify-center gap-3 font-semibold text-blue-100">
+          <a href="about.html" class="hover:text-brand-green transition">About Us</a>
+          <span class="text-blue-300/40">•</span>
+          <a href="privacy-policy.html" class="hover:text-brand-green transition">Privacy Policy</a>
+          <span class="text-blue-300/40">•</span>
+          <a href="terms.html" class="hover:text-brand-green transition">Terms &amp; Conditions</a>
         </div>
         <div class="text-center sm:text-right">
           Travel subject to vehicle availability and applicable booking terms.
@@ -1838,36 +1833,34 @@
   </footer>
 
   <!-- Floating Sticky WhatsApp & Call Buttons (Mobile & Desktop) -->
-  <aside aria-label="Quick contact" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3">
-    <!-- Call Floating Button -->
-    <a href="tel:9529657004" class="w-13 h-13 sm:w-14 sm:h-14 bg-brand-navy hover:bg-brand-navyLight text-brand-cyanLight rounded-full shadow-2xl flex items-center justify-center text-xl transition-all hover:scale-110 border-2 border-brand-cyan focus:outline-none" title="Call Now 9529657004">
+  <aside aria-label="Quick contact" class="fixed bottom-6 right-6 z-50 hidden sm:flex flex-col gap-3">
+    <a href="tel:9529657004" class="w-13 h-13 sm:w-14 sm:h-14 bg-brand-blue hover:bg-brand-blueDark text-white rounded-full shadow-2xl flex items-center justify-center text-xl transition-all hover:scale-110 border-2 border-white focus:outline-none" title="Call Now 9529657004">
       <i class="fa-solid fa-phone"></i>
     </a>
-    <!-- WhatsApp Floating Button with Notification Pulse -->
-    <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20would%20like%20to%20book%20a%20ride." target="_blank" class="relative w-13 h-13 sm:w-14 sm:h-14 bg-emerald-500 hover:bg-emerald-600 text-white rounded-full shadow-2xl flex items-center justify-center text-2xl transition-all hover:scale-110 focus:outline-none" title="Chat on WhatsApp">
+    <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20would%20like%20to%20book%20a%20ride." target="_blank" class="relative w-13 h-13 sm:w-14 sm:h-14 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full shadow-2xl flex items-center justify-center text-2xl transition-all hover:scale-110 border-2 border-white focus:outline-none" title="Chat on WhatsApp">
       <i class="fa-brands fa-whatsapp"></i>
       <span class="absolute -top-1 -right-1 flex h-4 w-4">
         <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-75"></span>
-        <span class="relative inline-flex rounded-full h-4 w-4 bg-emerald-600"></span>
+        <span class="relative inline-flex rounded-full h-4 w-4 bg-emerald-500"></span>
       </span>
     </a>
   </aside>
 
   <!-- Mobile Bottom Sticky Quick Action Bar -->
-  <aside aria-label="Mobile quick actions" class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 py-2 flex items-center gap-2 shadow-2xl">
-    <a href="tel:9529657004" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-brand-navy font-bold text-xs flex items-center justify-center gap-1.5 border border-slate-300">
+  <aside aria-label="Mobile quick actions" class="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t-2 border-blue-100 px-3 py-2 flex items-center gap-2 shadow-2xl">
+    <a href="tel:9529657004" class="flex-1 py-2.5 rounded-xl bg-blue-50 text-brand-blueDeep font-bold text-xs flex items-center justify-center gap-1.5 border border-blue-200">
       <i class="fa-solid fa-phone text-brand-blue"></i> 9529657004
     </a>
-    <a href="app.html" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs flex items-center justify-center gap-1.5 shadow-md">
+    <a href="app.html" class="flex-1 py-2.5 rounded-xl badge-eco-future font-bold text-xs flex items-center justify-center gap-1.5">
       <i class="fa-solid fa-hourglass-half text-xs"></i> <span data-i18n="nav_get_app">App (Coming Soon)</span>
     </a>
-    <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20a%20cab%20from%20Shrirampur%20to%20Pune." target="_blank" class="flex-1 py-2.5 rounded-xl bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md">
+    <a href="https://wa.me/919529657004?text=Hello%20Daily%20Pune%20Cab,%20I%20want%20to%20book%20a%20cab%20from%20Shrirampur%20to%20Pune." target="_blank" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-md">
       <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
     </a>
   </aside>
 
   <!-- Custom Scripts -->
-  <script src="translations.js?v=2.5"></script>
-  <script src="script.js?v=2.5"></script>
+  <script src="translations.js?v=opt1_41"></script>
+  <script src="script.js?v=opt1_41"></script>
 </body>
 </html>

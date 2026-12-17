@@ -98,9 +98,9 @@ function setLanguage(lang) {
   document.querySelectorAll('.lang-btn').forEach(btn => {
     const btnLang = btn.getAttribute('data-lang');
     if (btnLang === lang) {
-      btn.className = 'lang-btn px-2.5 py-1 rounded-full transition active bg-brand-cyan text-brand-navy font-black shadow-sm';
+      btn.className = 'lang-btn px-2.5 py-0.5 rounded-full transition active bg-brand-green text-brand-blueDeep font-black shadow-sm';
     } else {
-      btn.className = 'lang-btn px-2.5 py-1 rounded-full transition text-slate-300 hover:text-white font-semibold';
+      btn.className = 'lang-btn px-2.5 py-0.5 rounded-full transition text-blue-100 hover:text-white font-semibold';
     }
   });
 
@@ -220,9 +220,9 @@ function switchAppTab(tab) {
   trackingScreens.forEach(s => s.classList.add('hidden'));
   bookScreens.forEach(s => s.classList.add('hidden'));
 
-  // Reset button styles
-  const resetBtnClass = 'app-screen-tab flex-1 py-1.5 rounded-lg text-center transition text-slate-300 hover:text-white';
-  const activeBtnClass = 'app-screen-tab flex-1 py-1.5 rounded-lg text-center transition bg-brand-blue text-white shadow font-bold';
+  // Reset button styles (aligned with DailyCab App Option 1 Light Theme)
+  const resetBtnClass = 'app-screen-tab flex-1 py-1.5 rounded-lg text-center transition text-slate-600 hover:text-brand-blueDeep';
+  const activeBtnClass = 'app-screen-tab flex-1 py-1.5 rounded-lg text-center transition bg-brand-blue text-white shadow-sm font-bold';
 
   historyBtns.forEach(b => b.className = resetBtnClass);
   trackingBtns.forEach(b => b.className = resetBtnClass);
@@ -258,9 +258,9 @@ function prefillRebook(routeName) {
   const bookingSec = document.getElementById('booking-section');
   if (bookingSec) {
     bookingSec.scrollIntoView({ behavior: 'smooth' });
-    bookingSec.classList.add('ring-4', 'ring-brand-cyan');
+    bookingSec.classList.add('ring-4', 'ring-brand-blue', 'rounded-3xl');
     setTimeout(() => {
-      bookingSec.classList.remove('ring-4', 'ring-brand-cyan');
+      bookingSec.classList.remove('ring-4', 'ring-brand-blue', 'rounded-3xl');
     }, 2500);
   }
 }
@@ -273,11 +273,11 @@ function setBookingType(type) {
 
   if (sharingTab && privateTab) {
     if (type === 'Seat Sharing') {
-      sharingTab.className = 'booking-tab active py-2 rounded-lg text-center transition bg-brand-navy text-white shadow-sm font-semibold';
-      privateTab.className = 'booking-tab py-2 rounded-lg text-center transition text-slate-600 hover:text-brand-navy font-semibold';
+      sharingTab.className = 'booking-tab active py-2 rounded-lg text-center transition bg-brand-blue text-white shadow-sm font-semibold';
+      privateTab.className = 'booking-tab py-2 rounded-lg text-center transition text-slate-600 hover:text-brand-blueDeep font-semibold';
     } else {
-      privateTab.className = 'booking-tab active py-2 rounded-lg text-center transition bg-brand-navy text-white shadow-sm font-semibold';
-      sharingTab.className = 'booking-tab py-2 rounded-lg text-center transition text-slate-600 hover:text-brand-navy font-semibold';
+      privateTab.className = 'booking-tab active py-2 rounded-lg text-center transition bg-brand-blue text-white shadow-sm font-semibold';
+      sharingTab.className = 'booking-tab py-2 rounded-lg text-center transition text-slate-600 hover:text-brand-blueDeep font-semibold';
     }
   }
 
@@ -486,11 +486,11 @@ function handleNotifySubmit(event, inputId, msgId) {
         : `Thank you! We will notify <strong>${val}</strong> the moment the Daily Cab App goes live on Google Play & App Store, plus send your ₹100 off discount voucher on selected rides!`);
 
     msgEl.innerHTML = `
-      <div class="p-4 rounded-2xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs flex items-start gap-3 shadow-xl">
-        <i class="fa-solid fa-circle-check text-emerald-400 text-xl mt-0.5 shrink-0"></i>
+      <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-start gap-3 shadow-sm">
+        <i class="fa-solid fa-circle-check text-emerald-600 text-xl mt-0.5 shrink-0"></i>
         <div>
-          <div class="font-bold text-white text-sm">${titleText}</div>
-          <div class="text-[11px] text-slate-200 mt-1 leading-relaxed">${descText}</div>
+          <div class="font-bold text-brand-blueDeep text-sm">${titleText}</div>
+          <div class="text-[11px] text-slate-600 mt-1 leading-relaxed">${descText}</div>
         </div>
       </div>
     `;
