@@ -103,7 +103,9 @@
   // =========================================================
   let authActivePhone = '';
   let regPhoneVerification = { phone: '', token: '' };
+  let forgotPhoneVerification = { phone: '', token: '' };
   let otpCooldownInterval = null;
+  let forgotCooldownInterval = null;
 
   function showAuthError(message) {
     const errEl = document.getElementById('auth-error');
@@ -122,11 +124,15 @@
     const loginForm = document.getElementById('login-form');
     const otpStep = document.getElementById('auth-step-otp');
     const signupForm = document.getElementById('reg-step-2-form');
+    const forgotOtpStep = document.getElementById('auth-step-forgot-otp');
+    const forgotResetForm = document.getElementById('forgot-reset-form');
 
     if (phoneStep) phoneStep.classList.toggle('hidden', mode !== 'phone');
     if (loginForm) loginForm.classList.toggle('hidden', mode !== 'pin');
     if (otpStep) otpStep.classList.toggle('hidden', mode !== 'otp');
     if (signupForm) signupForm.classList.toggle('hidden', mode !== 'signup');
+    if (forgotOtpStep) forgotOtpStep.classList.toggle('hidden', mode !== 'forgot-otp');
+    if (forgotResetForm) forgotResetForm.classList.toggle('hidden', mode !== 'forgot-reset');
     showAuthError('');
 
     if (phone) {
@@ -155,6 +161,17 @@
       if (typeof detectAndroidDeviceAccount === 'function') detectAndroidDeviceAccount();
       if (signupForm) hydratePinOtpFields(signupForm);
       setTimeout(() => document.getElementById('reg-name')?.focus(), 50);
+    } else if (mode === 'forgot-otp') {
+      const disp = document.getElementById('forgot-otp-phone-display');
+      if (disp) disp.textContent = authActivePhone;
+      setTimeout(() => document.getElementById('forgot-send-otp-btn')?.focus(), 40);
+    } else if (mode === 'forgot-reset') {
+      const disp = document.getElementById('forgot-verified-phone-display');
+      if (disp) disp.textContent = forgotPhoneVerification.phone || authActivePhone;
+      if (forgotResetForm) hydratePinOtpFields(forgotResetForm);
+      setPinOtpValue('forgot-new-pin', '');
+      setPinOtpValue('forgot-confirm-pin', '');
+      setTimeout(() => focusIncompletePinOtp('forgot-new-pin'), 50);
     }
   }
 
@@ -372,14 +389,35 @@
     }
   }
 
+  function resetForgotOtpState(keepPanel = false) {
+    forgotPhoneVerification = { phone: '', token: '' };
+    if (!keepPanel) {
+      document.getElementById('forgot-otp-panel')?.classList.add('hidden');
+      setPinOtpValue('forgot-mobile-otp', '');
+    }
+    const sendBtn = document.getElementById('forgot-send-otp-btn');
+    if (sendBtn && !forgotCooldownInterval) {
+      sendBtn.disabled = false;
+      sendBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Generate Reset OTP</span>';
+      sendBtn.className = 'w-full py-3 rounded-xl bg-brand-blue hover:bg-brand-blueDark text-white font-bold text-xs uppercase tracking-wider transition flex items-center justify-center gap-2';
+    }
+  }
+
   window.resetAuthToPhone = function () {
     if (otpCooldownInterval) {
       clearInterval(otpCooldownInterval);
       otpCooldownInterval = null;
     }
+    if (forgotCooldownInterval) {
+      clearInterval(forgotCooldownInterval);
+      forgotCooldownInterval = null;
+    }
     resetRegOtpState(false);
+    resetForgotOtpState(false);
     setPinOtpValue('login-password', '');
     setPinOtpValue('reg-password', '');
+    setPinOtpValue('forgot-new-pin', '');
+    setPinOtpValue('forgot-confirm-pin', '');
     setAuthMode('phone');
   };
 
@@ -391,7 +429,12 @@
         clearInterval(otpCooldownInterval);
         otpCooldownInterval = null;
       }
+      if (forgotCooldownInterval) {
+        clearInterval(forgotCooldownInterval);
+        forgotCooldownInterval = null;
+      }
       resetRegOtpState(false);
+      resetForgotOtpState(false);
     }
     showAuthError('');
   };
@@ -541,6 +584,186 @@
     showToast('Mobile number verified! Complete your sign-up details.', 'success');
   };
 
+  window.startForgotPinFlow = function () {
+    const phone = normalizePhone(authActivePhone || document.getElementById('auth-phone')?.value || '');
+    if (!/^\d{10}$/.test(phone)) {
+      setAuthMode('phone');
+      showAuthError('Enter your 10-digit registered mobile number first.');
+      return;
+    }
+    resetForgotOtpState(false);
+    setAuthMode('forgot-otp', phone);
+  };
+
+  window.backToPinLogin = function () {
+    if (forgotCooldownInterval) {
+      clearInterval(forgotCooldownInterval);
+      forgotCooldownInterval = null;
+    }
+    resetForgotOtpState(false);
+    setAuthMode('pin', authActivePhone);
+  };
+
+  window.handleSendForgotOtp = async function () {
+    const phone = normalizePhone(authActivePhone || document.getElementById('auth-phone')?.value || '');
+    const sendBtn = document.getElementById('forgot-send-otp-btn');
+    const hintEl = document.getElementById('forgot-otp-hint');
+    const panelEl = document.getElementById('forgot-otp-panel');
+
+    if (!/^\d{10}$/.test(phone)) {
+      setAuthMode('phone');
+      showAuthError('Enter a valid 10-digit mobile number before requesting reset OTP.');
+      return;
+    }
+
+    showAuthError('');
+    if (sendBtn) {
+      sendBtn.disabled = true;
+      sendBtn.innerHTML = '<span>Generating Reset OTP...</span>';
+    }
+
+    const res = await Store.requestForgotPinOtp(phone);
+    if (!res || !res.ok) {
+      if (sendBtn) {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i><span>Generate Reset OTP</span>';
+      }
+      showAuthError((res && res.error) || 'Could not generate reset OTP.');
+      return;
+    }
+
+    forgotPhoneVerification = { phone, token: '' };
+    if (panelEl) {
+      panelEl.classList.remove('hidden');
+      hydratePinOtpFields(panelEl);
+      setPinOtpValue('forgot-mobile-otp', '');
+      focusIncompletePinOtp('forgot-mobile-otp');
+    }
+    if (hintEl) {
+      if (res.test_otp) {
+        hintEl.textContent = `Test OTP: ${res.test_otp}`;
+        hintEl.className = 'text-xs font-black px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300';
+      } else {
+        hintEl.textContent = `OTP sent to +91 ${phone}`;
+        hintEl.className = 'text-[11px] font-semibold text-brand-blue';
+      }
+    }
+    showToast(
+      res.test_otp
+        ? `Reset PIN OTP for ${phone}: ${res.test_otp} (Test Mode)`
+        : `6-digit reset OTP sent to +91 ${phone}`,
+      'info'
+    );
+
+    if (forgotCooldownInterval) clearInterval(forgotCooldownInterval);
+    let secs = 30;
+    if (sendBtn) sendBtn.textContent = `Resend OTP (${secs}s)`;
+    forgotCooldownInterval = setInterval(() => {
+      secs -= 1;
+      if (!sendBtn) return;
+      if (secs <= 0) {
+        clearInterval(forgotCooldownInterval);
+        forgotCooldownInterval = null;
+        if (!forgotPhoneVerification.token) {
+          sendBtn.disabled = false;
+          sendBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i><span>Resend Reset OTP</span>';
+        }
+      } else if (!forgotPhoneVerification.token) {
+        sendBtn.textContent = `Resend OTP (${secs}s)`;
+      }
+    }, 1000);
+  };
+
+  window.handleVerifyForgotOtp = async function () {
+    const phone = normalizePhone(authActivePhone || document.getElementById('auth-phone')?.value || '');
+    const otp = (document.getElementById('forgot-mobile-otp')?.value || '').trim();
+    const verifyBtn = document.getElementById('forgot-verify-otp-btn');
+
+    if (!/^\d{6}$/.test(otp)) {
+      showAuthError('Please enter all 6 digits of your verification OTP.');
+      focusIncompletePinOtp('forgot-mobile-otp');
+      return;
+    }
+
+    if (verifyBtn) {
+      verifyBtn.disabled = true;
+      verifyBtn.textContent = 'Verifying...';
+    }
+    const res = await Store.verifyMobileOtp(phone, otp, 'forgot_pin');
+    if (verifyBtn) {
+      verifyBtn.disabled = false;
+      verifyBtn.innerHTML = '<span>Verify OTP &amp; Reset PIN</span><i class="fa-solid fa-arrow-right"></i>';
+    }
+    if (!res || !res.ok) {
+      showAuthError((res && res.error) || 'Invalid OTP. Please try again.');
+      setPinOtpValue('forgot-mobile-otp', '');
+      focusIncompletePinOtp('forgot-mobile-otp');
+      return;
+    }
+
+    showAuthError('');
+    if (forgotCooldownInterval) {
+      clearInterval(forgotCooldownInterval);
+      forgotCooldownInterval = null;
+    }
+    forgotPhoneVerification = { phone, token: res.verification_token };
+    setAuthMode('forgot-reset', phone);
+    showToast('Mobile number verified! Enter your new 6-digit PIN.', 'success');
+  };
+
+  window.handleResetForgottenPin = async function (e) {
+    e.preventDefault();
+    const phone = normalizePhone(forgotPhoneVerification.phone || authActivePhone || document.getElementById('auth-phone')?.value || '');
+    const newPin = (document.getElementById('forgot-new-pin')?.value || '').trim();
+    const confirmPin = (document.getElementById('forgot-confirm-pin')?.value || '').trim();
+    const saveBtn = document.getElementById('forgot-save-pin-btn');
+
+    if (!/^\d{10}$/.test(phone) || !forgotPhoneVerification.token) {
+      setAuthMode('forgot-otp', phone);
+      showAuthError('Please verify your mobile number with OTP first.');
+      return;
+    }
+    if (!/^\d{6}$/.test(newPin)) {
+      showAuthError('New PIN must be exactly 6 numeric digits.');
+      focusIncompletePinOtp('forgot-new-pin');
+      return;
+    }
+    if (newPin !== confirmPin) {
+      showAuthError('New PIN and Confirm PIN do not match.');
+      setPinOtpValue('forgot-confirm-pin', '');
+      focusIncompletePinOtp('forgot-confirm-pin');
+      return;
+    }
+
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.innerHTML = '<span>Updating PIN...</span>';
+    }
+    const res = await Store.resetPinWithOtp({
+      phone,
+      verificationToken: forgotPhoneVerification.token,
+      newPin
+    });
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.innerHTML = '<span>Reset PIN &amp; Sign In</span><i class="fa-solid fa-check-circle text-brand-greenLight"></i>';
+    }
+
+    if (!res || !res.ok) {
+      showAuthError((res && res.error) || 'Could not reset PIN.');
+      return;
+    }
+
+    state = res.state || Store.loadState();
+    resetForgotOtpState(false);
+    setPinOtpValue('forgot-new-pin', '');
+    setPinOtpValue('forgot-confirm-pin', '');
+    showAuthError('');
+    activeTab = getDefaultTabForRole(res.user.role);
+    showToast('Your 6-digit PIN has been reset and you are signed in!', 'success');
+    renderApp();
+  };
+
   window.handleLogin = async function (e) {
     e.preventDefault();
     const identifier = normalizePhone(authActivePhone || document.getElementById('login-identifier')?.value || document.getElementById('auth-phone')?.value || '');
@@ -629,6 +852,7 @@
     resetAuthToPhone();
     notifiedInitUserId = null;
     seenNotificationIds.clear();
+    pendingReadNotificationIds.clear();
     latestNotificationData = { unreadCount: 0, notifications: [], devices: [] };
     updateNotificationBadge(0);
     document.body.classList.remove('mobile-preview-mode');
@@ -637,6 +861,7 @@
   };
 
   window.handleResetDemo = function () {
+    if (!requireSuperAdminDbAccess()) return;
     if (!window.confirm('Clear all rides, bookings, parcels, and extra users to start fresh (Super Admin only)?')) return;
     state = Store.resetDemoState();
     activeTab = '';
@@ -710,6 +935,7 @@
   // =========================================================
   function renderApp() {
     const user = getCurrentUser();
+    updateCloudStatusBadge();
     const authScreen = document.getElementById('auth-screen');
     const appShell = document.getElementById('app-shell');
 
@@ -3234,8 +3460,33 @@
     if (softEnabled && forceEnabled && forceCode > softCode) {
       showToast(`Saved! Note: Force Code (${forceCode}) overrides Soft Code (${softCode}) because checks use <= threshold.`, 'info');
     } else {
-      showToast('App version & Soft/Force update settings saved!', 'success');
+    showToast('App version & Soft/Force update settings saved!', 'success');
     }
+    saveAndRender();
+  };
+
+  window.saveShareAppConfig = function (e) {
+    e.preventDefault();
+    const currentUser = getCurrentUser();
+    if (!currentUser || currentUser.role !== 'superadmin') {
+      showToast('Only Super Admin can change share app content.', 'error');
+      return;
+    }
+    const title = (document.getElementById('cfg-share-title')?.value || '').trim();
+    const shareUrl = (document.getElementById('cfg-share-url')?.value || '').trim();
+    const message = (document.getElementById('cfg-share-message')?.value || '').trim();
+    if (!shareUrl || !/^https?:\/\//i.test(shareUrl)) {
+      showToast('Enter a valid application link starting with https:// or http://.', 'error');
+      return;
+    }
+    if (!message) {
+      showToast('Invite message is required.', 'error');
+      return;
+    }
+    state.backendConfig.shareAppTitle = title || 'DailyCab — Daily Cab & Parcel App';
+    state.backendConfig.shareAppUrl = shareUrl;
+    state.backendConfig.shareAppMessage = message;
+    showToast('Share app link & message updated for all users!', 'success');
     saveAndRender();
   };
 
@@ -3319,6 +3570,14 @@
         badge: versionBadge,
         icon: 'fa-code-branch',
         iconBox: 'bg-indigo-50 text-indigo-700'
+      });
+      menuRows.push({
+        id: 'share',
+        label: 'Share App Content',
+        desc: 'Message auto-populated when users share app with contacts',
+        badge: 'Super Admin',
+        icon: 'fa-share-nodes',
+        iconBox: 'bg-sky-50 text-brand-blue'
       });
     }
 
@@ -3642,6 +3901,47 @@
 
           <button type="submit" class="px-6 py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
             <i class="fa-solid fa-cloud-arrow-up mr-1.5 text-brand-greenLight"></i> Save Version Policy
+          </button>
+        </form>
+      `;
+    } else if (adminRulesTab === 'share' && isSuperAdmin) {
+      const currentShare = getShareAppPayload();
+      bodyHtml = `
+        <form onsubmit="saveShareAppConfig(event)" class="futuristic-card rounded-3xl p-6 space-y-5">
+          <div>
+            <h2 class="font-display font-bold text-base text-brand-blueDeep">Share App Content &amp; Link (Super Admin Only)</h2>
+            <p class="text-xs text-slate-600 mt-0.5">Configure the application link and invite message auto-populated inside OS Share Intent (WhatsApp, Teams, SMS, Mail, etc.) when users tap <strong>Settings &rarr; Share App</strong>.</p>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label for="cfg-share-url" class="block text-xs font-semibold text-slate-700 mb-1">Application Link to Share *</label>
+              <input id="cfg-share-url" type="url" required value="${escapeHtml(currentShare.url)}" placeholder="https://dailycab.co.in"
+                oninput="updateSharePreviewText()"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm font-mono text-slate-900">
+            </div>
+
+            <div>
+              <label for="cfg-share-title" class="block text-xs font-semibold text-slate-700 mb-1">Share Sheet Title</label>
+              <input id="cfg-share-title" type="text" required value="${escapeHtml(currentShare.title)}" placeholder="DailyCab — Daily Cab & Parcel App"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">
+            </div>
+
+            <div>
+              <label for="cfg-share-message" class="block text-xs font-semibold text-slate-700 mb-1">Predefined Invite Message Content *</label>
+              <textarea id="cfg-share-message" rows="3" required placeholder="Book daily shared cabs & fast parcel delivery..."
+                oninput="updateSharePreviewText()"
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-blue-200 text-sm text-slate-900">${escapeHtml(currentShare.text)}</textarea>
+            </div>
+
+            <div class="rounded-2xl p-4 bg-blue-50/70 border border-blue-200 space-y-1">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-brand-blue">Pre-Filled Share Intent Preview</div>
+              <p id="cfg-share-preview" class="text-xs text-slate-700 whitespace-pre-line leading-relaxed">${escapeHtml(currentShare.fullText)}</p>
+            </div>
+          </div>
+
+          <button type="submit" class="px-6 py-3 rounded-xl btn-bio-electric font-bold text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-cloud-arrow-up mr-1.5 text-brand-greenLight"></i> Save Share Content
           </button>
         </form>
       `;
@@ -4362,7 +4662,7 @@
             <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
           </button>
 
-          <button type="button" onclick="openNotificationsScreen()" class="w-full py-3.5 last:pb-1 flex items-center justify-between text-left hover:text-brand-blue transition">
+          <button type="button" onclick="openNotificationsScreen()" class="w-full py-3.5 flex items-center justify-between text-left hover:text-brand-blue transition">
             <span class="flex items-center gap-3 min-w-0">
               <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
                 <i class="fa-solid fa-bell"></i>
@@ -4370,6 +4670,19 @@
               <span class="min-w-0">
                 <span class="block font-display font-bold text-brand-blueDeep">Notifications &amp; Offers</span>
                 <span class="block text-xs text-slate-500 truncate">View trip updates and personalized offers</span>
+              </span>
+            </span>
+            <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
+          </button>
+
+          <button type="button" onclick="triggerShareAppIntent()" class="w-full py-3.5 last:pb-1 flex items-center justify-between text-left hover:text-brand-blue transition">
+            <span class="flex items-center gap-3 min-w-0">
+              <span class="w-9 h-9 rounded-xl bg-sky-50 text-brand-blue flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-share-nodes"></i>
+              </span>
+              <span class="min-w-0">
+                <span class="block font-display font-bold text-brand-blueDeep">Share App</span>
+                <span class="block text-xs text-slate-500 truncate">Share DailyCab with a contact using auto-filled invite</span>
               </span>
             </span>
             <i class="fa-solid fa-chevron-right text-xs text-slate-400 shrink-0"></i>
@@ -4541,6 +4854,93 @@
       </div>
     `;
     hydratePinOtpFields(modalCard);
+  };
+
+  function buildCombinedShareText(message, url) {
+    const msg = String(message || '').trim();
+    const link = String(url || '').trim();
+    if (!link) return msg;
+    if (msg && msg.includes(link)) return msg;
+    return msg ? `${msg}\n${link}` : link;
+  }
+
+  window.updateSharePreviewText = function () {
+    const msg = document.getElementById('cfg-share-message')?.value || '';
+    const link = document.getElementById('cfg-share-url')?.value || '';
+    const previewEl = document.getElementById('cfg-share-preview');
+    if (previewEl) previewEl.textContent = buildCombinedShareText(msg, link);
+  };
+
+  function getShareAppPayload() {
+    const cfg = (state && state.backendConfig) || {};
+    const title = String(cfg.shareAppTitle || 'DailyCab — Daily Cab & Parcel App').trim() || 'DailyCab — Daily Cab & Parcel App';
+    const text = String(
+      cfg.shareAppMessage ||
+      'Book daily shared cabs & fast parcel delivery between Shrirampur, Sangamner, Ahilyanagar & Pune on DailyCab!'
+    ).trim();
+    const url = String(cfg.shareAppUrl || 'https://dailycab.co.in').trim() || 'https://dailycab.co.in';
+    const fullText = buildCombinedShareText(text, url);
+    return { title, text, url, fullText };
+  }
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopyText(text));
+    }
+    return Promise.resolve(fallbackCopyText(text));
+  }
+
+  function fallbackCopyText(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  window.triggerShareAppIntent = async function () {
+    const user = getCurrentUser();
+    if (!user) return;
+    const payload = getShareAppPayload();
+    try {
+      if (window.DailyCabNativeBridge && typeof window.DailyCabNativeBridge.shareApp === 'function') {
+        window.DailyCabNativeBridge.shareApp(JSON.stringify(payload));
+        return;
+      }
+      if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
+        window.AndroidBridge.shareText(payload.fullText);
+        return;
+      }
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.DailyCabNative) {
+        window.webkit.messageHandlers.DailyCabNative.postMessage({ type: 'share', ...payload });
+        return;
+      }
+      if (navigator.share && typeof navigator.share === 'function') {
+        const shareData = payload.text.includes(payload.url)
+          ? { title: payload.title, text: payload.fullText }
+          : { title: payload.title, text: payload.text, url: payload.url };
+        await navigator.share(shareData);
+        return;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+    }
+    const copied = await copyTextToClipboard(payload.fullText);
+    showToast(
+      copied
+        ? 'Share message & link copied to clipboard. Select Teams, WhatsApp, or any contact app to send!'
+        : 'Device share sheet is unavailable in this browser.',
+      copied ? 'info' : 'error'
+    );
   };
 
   window.handleChangeMyPin = async function (e) {
@@ -4842,6 +5242,7 @@
 
   let latestNotificationData = { unreadCount: 0, notifications: [], devices: [] };
   let seenNotificationIds = new Set();
+  const pendingReadNotificationIds = new Set();
   let notifiedInitUserId = null;
   let lastSyncedNotifAt = 0;
   let registeredPushTokenKey = '';
@@ -4892,7 +5293,16 @@
     const res = await Store.listNotifications(user.id, 30);
     if (!res || !res.ok) return;
 
-    const list = Array.isArray(res.notifications) ? res.notifications : [];
+    const list = (Array.isArray(res.notifications) ? res.notifications : []).map(item => {
+      if (pendingReadNotificationIds.has(item.id)) {
+        if (item.isRead) {
+          pendingReadNotificationIds.delete(item.id);
+          return item;
+        }
+        return { ...item, isRead: true };
+      }
+      return item;
+    });
     const isInitialForUser = notifiedInitUserId !== user.id;
 
     if (isInitialForUser) {
@@ -4909,8 +5319,12 @@
       });
     }
 
+    const effectiveUnreadCount = list.some(n => pendingReadNotificationIds.has(n.id))
+      ? list.filter(n => !n.isRead).length
+      : Number(res.unreadCount || 0);
+
     latestNotificationData = {
-      unreadCount: Number(res.unreadCount || 0),
+      unreadCount: effectiveUnreadCount,
       notifications: list,
       devices: Array.isArray(res.devices) ? res.devices : []
     };
@@ -5039,11 +5453,13 @@
   function renderNotificationsView(user) {
     const allList = Array.isArray(latestNotificationData.notifications) ? latestNotificationData.notifications : [];
     const unreadCount = allList.filter(n => !n.isRead).length;
+    const readCount = allList.length - unreadCount;
     const isAdmin = user && (user.role === 'admin' || user.role === 'superadmin');
     const browserPerm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
 
     const filtered = allList.filter(n => {
       if (notificationFilter === 'unread') return !n.isRead;
+      if (notificationFilter === 'read') return Boolean(n.isRead);
       if (notificationFilter === 'offers') return isOfferNotification(n);
       if (notificationFilter === 'updates') return !isOfferNotification(n);
       return true;
@@ -5052,6 +5468,7 @@
     const filters = [
       { id: 'all', label: `All (${allList.length})` },
       { id: 'unread', label: `Unread (${unreadCount})` },
+      { id: 'read', label: `Read (${readCount})` },
       { id: 'offers', label: 'Offers' },
       { id: 'updates', label: 'Trips & Updates' }
     ];
@@ -5134,11 +5551,12 @@
             const timeLabel = formatNotificationTimestamp(n.createdAt);
 
             return `
-              <button type="button" onclick="handleNotificationClick('${escapeHtml(n.id)}')"
-                class="w-full text-left rounded-2xl p-4 border transition flex items-start gap-3.5 hover:border-brand-blue hover:shadow-sm ${
+              <div role="button" tabindex="0" onclick="handleNotificationClick('${escapeHtml(n.id)}')"
+                onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();handleNotificationClick('${escapeHtml(n.id)}');}"
+                class="w-full text-left rounded-2xl p-4 border transition cursor-pointer flex items-start gap-3.5 hover:border-brand-blue hover:shadow-sm ${
                   isOffer
-                    ? (n.isRead ? 'bg-amber-50/40 border-amber-200' : 'bg-gradient-to-r from-emerald-50 to-amber-50 border-emerald-300 shadow-sm')
-                    : (n.isRead ? 'bg-white border-blue-100' : 'bg-blue-50/70 border-blue-300 shadow-sm')
+                    ? (n.isRead ? 'bg-amber-50/40 border-amber-200 opacity-85' : 'bg-gradient-to-r from-emerald-50 to-amber-50 border-emerald-300 border-l-4 border-l-brand-green shadow-sm')
+                    : (n.isRead ? 'bg-white border-blue-100 opacity-85' : 'bg-blue-50/70 border-blue-300 border-l-4 border-l-brand-blue shadow-sm')
                 }">
                 <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${
                   isOffer
@@ -5153,24 +5571,34 @@
                 <div class="flex-1 min-w-0 space-y-1">
                   <div class="flex items-start justify-between gap-2">
                     <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="font-display font-bold text-sm text-brand-blueDeep">${escapeHtml(n.title)}</span>
+                      <span class="font-display ${n.isRead ? 'font-semibold text-slate-700' : 'font-bold text-brand-blueDeep'} text-sm">${escapeHtml(n.title)}</span>
                       ${isOffer ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black uppercase">Offer</span>' : ''}
-                      ${!n.isRead ? '<span class="w-2 h-2 rounded-full bg-brand-blue inline-block" title="Unread"></span>' : ''}
+                      ${!n.isRead
+                        ? '<span class="px-2 py-0.5 rounded-full bg-brand-blue text-white text-[10px] font-bold">Unread</span>'
+                        : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-semibold inline-flex items-center gap-1"><i class="fa-solid fa-check text-[9px] text-emerald-600"></i>Read</span>'}
                     </div>
                     ${timeLabel ? `<span class="text-[11px] text-slate-400 shrink-0">${escapeHtml(timeLabel)}</span>` : ''}
                   </div>
 
-                  <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(n.body)}</p>
+                  <p class="text-xs ${n.isRead ? 'text-slate-600' : 'text-slate-800'} leading-relaxed">${escapeHtml(n.body)}</p>
 
                   <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
-                    ${promoCode ? `<span class="px-2 py-0.5 rounded-lg bg-white border border-emerald-300 font-mono text-[11px] font-bold text-emerald-900">Code: ${escapeHtml(promoCode)}</span>` : '<span></span>'}
+                    <div class="flex items-center gap-2 flex-wrap">
+                      ${promoCode ? `<span class="px-2 py-0.5 rounded-lg bg-white border border-emerald-300 font-mono text-[11px] font-bold text-emerald-900">Code: ${escapeHtml(promoCode)}</span>` : ''}
+                      ${!n.isRead ? `
+                        <button type="button" onclick="event.stopPropagation(); handleMarkSingleNotificationRead('${escapeHtml(n.id)}')"
+                          class="px-2.5 py-0.5 rounded-lg bg-white hover:bg-blue-50 border border-blue-200 text-[11px] font-bold text-brand-blue transition">
+                          Mark read
+                        </button>
+                      ` : ''}
+                    </div>
                     <span class="text-[11px] font-bold text-brand-blue inline-flex items-center gap-1">
                       <span>${escapeHtml(meta.ctaLabel)}</span>
                       <i class="fa-solid fa-chevron-right text-[10px]"></i>
                     </span>
                   </div>
                 </div>
-              </button>
+              </div>
             `;
           }).join('')}
         </div>
@@ -5188,19 +5616,49 @@
 
   window.openNotificationsModal = window.openNotificationsScreen;
 
-  window.handleNotificationClick = async function (notificationId) {
+  async function markNotificationReadLocallyAndPersist(user, notificationId = null) {
+    if (!user) return;
+    const list = Array.isArray(latestNotificationData.notifications) ? latestNotificationData.notifications : [];
+    let changed = false;
+
+    list.forEach(item => {
+      if (!notificationId || item.id === notificationId) {
+        if (!item.isRead) changed = true;
+        item.isRead = true;
+        pendingReadNotificationIds.add(item.id);
+      }
+    });
+    if (notificationId) pendingReadNotificationIds.add(notificationId);
+
+    if (changed) {
+      latestNotificationData.unreadCount = list.filter(item => !item.isRead).length;
+      updateNotificationBadge(latestNotificationData.unreadCount);
+      if (activeTab === 'notifications') {
+        const main = document.getElementById('main-view');
+        if (main) main.innerHTML = renderNotificationsView(user);
+      }
+    }
+
+    lastSyncedNotifAt = Date.now();
+    if (Store.markNotificationsRead) {
+      await Store.markNotificationsRead(user.id, notificationId).catch(() => {});
+    }
+  }
+
+  window.handleMarkSingleNotificationRead = async function (notificationId) {
+    const user = getCurrentUser();
+    if (!user) return;
+    await markNotificationReadLocallyAndPersist(user, notificationId);
+    showToast('Notification marked as read.', 'success');
+  };
+
+  window.openNotificationTargetScreen = function (notificationId) {
     const user = getCurrentUser();
     if (!user) return;
     const list = Array.isArray(latestNotificationData.notifications) ? latestNotificationData.notifications : [];
     const n = list.find(item => item.id === notificationId);
+    closeModal(true);
     if (!n) return;
-
-    if (!n.isRead && Store.markNotificationsRead) {
-      n.isRead = true;
-      latestNotificationData.unreadCount = Math.max(0, list.filter(item => !item.isRead).length);
-      updateHeaderNotificationBadge();
-      Store.markNotificationsRead(user.id, n.id).catch(() => {});
-    }
 
     const meta = getNotificationTargetMeta(user, n);
     if (isOfferNotification(n)) {
@@ -5219,12 +5677,24 @@
     navigateTo(targetTab);
   };
 
+  window.handleNotificationClick = async function (notificationId) {
+    const user = getCurrentUser();
+    if (!user) return;
+    const list = Array.isArray(latestNotificationData.notifications) ? latestNotificationData.notifications : [];
+    const n = list.find(item => item.id === notificationId);
+    if (!n) return;
+
+    if (!n.isRead) {
+      await markNotificationReadLocallyAndPersist(user, n.id);
+    }
+    openNotificationTargetScreen(n.id);
+  };
+
   window.handleMarkAllNotificationsRead = async function () {
     const user = getCurrentUser();
-    if (!user || !Store.markNotificationsRead) return;
-    await Store.markNotificationsRead(user.id, null);
-    await syncNotifications(true);
-    if (activeTab === 'notifications') renderApp();
+    if (!user) return;
+    await markNotificationReadLocallyAndPersist(user, null);
+    showToast('All notifications marked as read.', 'success');
   };
 
   window.handleRequestBrowserNotifications = async function () {
@@ -5349,8 +5819,59 @@
     refreshNotifications: () => syncNotifications(true)
   };
 
+  function isSuperAdminUser() {
+    const user = getCurrentUser();
+    return Boolean(user && user.role === 'superadmin');
+  }
+
+  function requireSuperAdminDbAccess() {
+    if (isSuperAdminUser()) return true;
+    showToast('Only Super Admin can manage database connections.', 'error');
+    return false;
+  }
+
+  function createSuperAdminCloudButton() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('data-cloud-status-btn', '');
+    btn.setAttribute('onclick', 'openFirebaseSetupModal()');
+    btn.title = 'Database Connection Status';
+    btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-semibold text-white transition';
+    btn.innerHTML = '<span data-cloud-dot class="w-2 h-2 rounded-full bg-amber-300"></span><span data-cloud-label class="hidden md:inline">Local DB</span>';
+    return btn;
+  }
+
   function updateCloudStatusBadge(status) {
     const s = status || (Store.getCloudStatus ? Store.getCloudStatus() : { mode: 'local', connected: false });
+    const isSuperAdmin = isSuperAdminUser();
+    const slot = document.getElementById('superadmin-db-slot');
+
+    if (!isSuperAdmin) {
+      if (slot) slot.innerHTML = '';
+      document.querySelectorAll('[data-cloud-status-btn]').forEach(btn => {
+        btn.style.display = 'none';
+        if (typeof btn.remove === 'function') btn.remove();
+      });
+      return;
+    }
+
+    if (!document.querySelector('[data-cloud-status-btn]')) {
+      const btn = createSuperAdminCloudButton();
+      if (slot) {
+        slot.appendChild(btn);
+      } else {
+        const previewBtn = document.getElementById('btn-mobile-preview');
+        if (previewBtn && previewBtn.parentNode) {
+          previewBtn.parentNode.insertBefore(btn, previewBtn);
+        }
+      }
+    }
+
+    document.querySelectorAll('[data-cloud-status-btn]').forEach(btn => {
+      btn.classList.remove('hidden');
+      btn.classList.add('inline-flex');
+      if (btn.style) btn.style.display = '';
+    });
     document.querySelectorAll('[data-cloud-dot]').forEach(dot => {
       if (s.connected) {
         dot.className = 'w-2 h-2 rounded-full bg-brand-green';
@@ -5415,6 +5936,7 @@
   };
 
   window.openFirebaseSetupModal = function () {
+    if (!requireSuperAdminDbAccess()) return;
     const status = Store.getCloudStatus ? Store.getCloudStatus() : { mode: 'local', connected: false };
     const isFb = status.mode === 'firestore';
     const modalRoot = document.getElementById('modal-root');
@@ -5521,6 +6043,7 @@
 
   window.handleConnectSupabase = async function (e) {
     e.preventDefault();
+    if (!requireSuperAdminDbAccess()) return;
     const url = (document.getElementById('sb-url-input')?.value || '').trim();
     const anonKey = (document.getElementById('sb-anon-input')?.value || '').trim();
     const useEdgeFunctionOtp = Boolean(document.getElementById('sb-edge-otp')?.checked);
@@ -5545,6 +6068,7 @@
 
   window.handleConnectFirebase = async function (e) {
     e.preventDefault();
+    if (!requireSuperAdminDbAccess()) return;
     const raw = document.getElementById('fb-config-input')?.value || '';
     const parsed = extractFirebaseConfig(raw);
     if (!parsed) {
@@ -5567,6 +6091,7 @@
   };
 
   window.handleDisconnectFirebaseOverride = async function () {
+    if (!requireSuperAdminDbAccess()) return;
     closeModal();
     await Store.clearFirebaseConfigOverride();
     state = Store.loadState();

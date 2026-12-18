@@ -204,6 +204,9 @@
         androidStoreUrl: 'https://play.google.com/store/apps/details?id=in.co.dailycab',
         iosStoreUrl: 'https://apps.apple.com/app/dailycab',
         updateUrl: 'https://play.google.com/store/apps/details?id=in.co.dailycab',
+        shareAppTitle: 'DailyCab — Daily Cab & Parcel App',
+        shareAppMessage: 'Book daily shared cabs & fast parcel delivery between Shrirampur, Sangamner, Ahilyanagar & Pune on DailyCab!',
+        shareAppUrl: 'https://dailycab.co.in',
         // Comparison baseline for passenger savings analytics
         alternativeTravelBaselinePerTrip: 1150, // average private cab share / multi-leg bus+auto cost
         popularCities: [
@@ -349,7 +352,10 @@
       updateMessage: 'update_message',
       androidStoreUrl: 'android_store_url',
       iosStoreUrl: 'ios_store_url',
-      updateUrl: 'update_url'
+      updateUrl: 'update_url',
+      shareAppTitle: 'share_app_title',
+      shareAppMessage: 'share_app_message',
+      shareAppUrl: 'share_app_url'
     }
   };
 
@@ -611,7 +617,7 @@
       const cfgSerialized = JSON.stringify(cfgRow);
       if (replaceAll || cloudSnapshot.backendConfig !== cfgSerialized) {
         let { error } = await supabaseClient.from('backend_config').upsert(cfgRow);
-        if (error && /rejection_reasons|soft_update_enabled|soft_update_version_code|force_update_enabled|force_update_version_code|soft_update_message|force_update_message|version_code|android_store_url|ios_store_url|update_policy|update_message|update_url/.test(String(error.message || ''))) {
+        if (error && /rejection_reasons|soft_update_enabled|soft_update_version_code|force_update_enabled|force_update_version_code|soft_update_message|force_update_message|version_code|android_store_url|ios_store_url|update_policy|update_message|update_url|share_app_title|share_app_message|share_app_url/.test(String(error.message || ''))) {
           const fallbackCfgRow = { ...cfgRow };
           delete fallbackCfgRow.rejection_reasons;
           delete fallbackCfgRow.soft_update_enabled;
@@ -626,6 +632,9 @@
           delete fallbackCfgRow.update_policy;
           delete fallbackCfgRow.update_message;
           delete fallbackCfgRow.update_url;
+          delete fallbackCfgRow.share_app_title;
+          delete fallbackCfgRow.share_app_message;
+          delete fallbackCfgRow.share_app_url;
           ({ error } = await supabaseClient.from('backend_config').upsert(fallbackCfgRow));
         }
         if (error) throw error;
@@ -1071,12 +1080,66 @@
       return { ok: false, error: `Please wait ${wait} second(s) before requesting another OTP.` };
     }
     const otp = String(Math.floor(100000 + Math.random() * 900000));
-    otps[phone] = { otp, expiresAt: now + 5 * 60 * 1000, attempts: 0, lastSentAt: now, token: null };
+    otps[phone] = { otp, purpose: 'signup', expiresAt: now + 5 * 60 * 1000, attempts: 0, lastSentAt: now, token: null };
     saveLocalOtps(otps);
-    return { ok: true, phone, expires_in: 300, test_otp: otp };
+    return { ok: true, phone, purpose: 'signup', expires_in: 300, test_otp: otp };
   }
 
-  async function verifyMobileOtp(rawPhone, rawOtp) {
+  async function requestForgotPinOtp(rawPhone) {
+    const phone = normalizePhone(rawPhone);
+    if (!/^\d{10}$/.test(phone)) {
+      return { ok: false, error: 'Mobile number must be exactly 10 digits.' };
+    }
+
+    if (supabaseClient) {
+      const { config } = getSupabaseConfig();
+      if (config && config.useEdgeFunctionOtp) {
+        try {
+          const headers = {
+            'Content-Type': 'application/json',
+            apikey: config.anonKey
+          };
+          if (config.anonKey && !String(config.anonKey).startsWith('sb_publishable_')) {
+            headers.Authorization = `Bearer ${config.anonKey}`;
+          }
+          const res = await fetch(`${config.url}/functions/v1/send-otp`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ phone, purpose: 'forgot_pin' })
+          });
+          const json = await res.json();
+          if (res.ok && json && json.ok) return json;
+          // If deployed Edge Function predates purpose support, fall through to dedicated RPC
+          if (!/already registered/i.test(String(json?.error || ''))) {
+            return json;
+          }
+        } catch (e) {
+          // Fall back to direct RPC below
+        }
+      }
+      const { data, error } = await supabaseClient.rpc('dailycab_request_forgot_pin_otp', { p_phone: phone });
+      if (error) return { ok: false, error: error.message };
+      return data;
+    }
+
+    const currentState = loadState();
+    if (!(currentState.users || []).some(u => normalizePhone(u.phone) === phone)) {
+      return { ok: false, error: 'No active account found for this mobile number.' };
+    }
+    const otps = loadLocalOtps();
+    const prev = otps[phone];
+    const now = Date.now();
+    if (prev && prev.lastSentAt && now - prev.lastSentAt < 30000) {
+      const wait = Math.max(1, Math.ceil((30000 - (now - prev.lastSentAt)) / 1000));
+      return { ok: false, error: `Please wait ${wait} second(s) before requesting another OTP.` };
+    }
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    otps[phone] = { otp, purpose: 'forgot_pin', expiresAt: now + 5 * 60 * 1000, attempts: 0, lastSentAt: now, token: null };
+    saveLocalOtps(otps);
+    return { ok: true, phone, purpose: 'forgot_pin', expires_in: 300, test_otp: otp };
+  }
+
+  async function verifyMobileOtp(rawPhone, rawOtp, purpose = 'signup') {
     const phone = normalizePhone(rawPhone);
     const otp = String(rawOtp || '').replace(/\D/g, '');
     if (!/^\d{10}$/.test(phone) || !/^\d{6}$/.test(otp)) {
@@ -1091,7 +1154,9 @@
 
     const otps = loadLocalOtps();
     const rec = otps[phone];
-    if (!rec) return { ok: false, error: 'No OTP requested for this mobile number. Click Send OTP first.' };
+    if (!rec || (rec.purpose && rec.purpose !== purpose)) {
+      return { ok: false, error: 'No OTP requested for this mobile number. Click Send OTP first.' };
+    }
     if (Date.now() > rec.expiresAt) return { ok: false, error: 'OTP expired. Please request a new OTP.' };
     if (rec.attempts >= 5) return { ok: false, error: 'Too many wrong OTP attempts. Request a new OTP.' };
     if (rec.otp !== otp) {
@@ -1102,6 +1167,50 @@
     rec.token = `vrf_${phone}_${Math.random().toString(36).slice(2, 10)}`;
     saveLocalOtps(otps);
     return { ok: true, phone, verification_token: rec.token };
+  }
+
+  async function resetPinWithOtp({ phone: rawPhone, verificationToken, newPin }) {
+    const phone = normalizePhone(rawPhone);
+    const cleanPin = String(newPin || '').replace(/\D/g, '');
+    if (!/^\d{10}$/.test(phone)) {
+      return { ok: false, error: 'Mobile number must be exactly 10 digits.' };
+    }
+    if (!/^\d{6}$/.test(cleanPin)) {
+      return { ok: false, error: 'New PIN must be exactly 6 numeric digits.' };
+    }
+
+    if (supabaseClient) {
+      const { data, error } = await supabaseClient.rpc('dailycab_reset_pin_with_otp', {
+        p_phone: phone,
+        p_verification_token: String(verificationToken || ''),
+        p_new_pin: cleanPin
+      });
+      if (error) return { ok: false, error: error.message };
+      if (!data || !data.ok) return data || { ok: false, error: 'Unable to reset PIN.' };
+      saveSessionUserId(data.user.id);
+      await loadSupabaseSnapshot(true);
+      return { ok: true, user: data.user, state: loadState() };
+    }
+
+    const otps = loadLocalOtps();
+    const rec = otps[phone];
+    if (!rec || rec.purpose !== 'forgot_pin' || !verificationToken || rec.token !== verificationToken || Date.now() > rec.expiresAt + 15 * 60 * 1000) {
+      return { ok: false, error: 'Please verify your 10-digit mobile number with Forgot PIN OTP first.' };
+    }
+
+    const currentState = loadState();
+    const user = (currentState.users || []).find(u => normalizePhone(u.phone) === phone);
+    if (!user) {
+      return { ok: false, error: 'No active account found for this mobile number.' };
+    }
+    user.password = cleanPin;
+    user.failedLoginAttempts = 0;
+    user.lockedUntil = null;
+    currentState.currentUserId = user.id;
+    delete otps[phone];
+    saveLocalOtps(otps);
+    saveState(currentState);
+    return { ok: true, user, state: currentState };
   }
 
   async function authLogin(rawIdentifier, pin) {
@@ -1689,6 +1798,9 @@
       iosStoreUrl: iosUrl,
       storeUrl,
       updateUrl: storeUrl,
+      shareAppTitle: String(cfg?.shareAppTitle || 'DailyCab — Daily Cab & Parcel App'),
+      shareAppMessage: String(cfg?.shareAppMessage || 'Book daily shared cabs & fast parcel delivery between Shrirampur, Sangamner, Ahilyanagar & Pune on DailyCab!'),
+      shareAppUrl: String(cfg?.shareAppUrl || 'https://dailycab.co.in'),
       rejectionReasons: Array.isArray(cfg?.rejectionReasons) && cfg.rejectionReasons.length ? cfg.rejectionReasons : [...REJECTION_REASONS],
       bookingRules: Array.isArray(cfg?.bookingRules) ? cfg.bookingRules : [],
       parcelRules: Array.isArray(cfg?.parcelRules) ? cfg.parcelRules : [],
@@ -1715,6 +1827,9 @@
           const iosUrl = data.ios_store_url || data.store_url || localCfg.iosStoreUrl;
           const softMsg = data.soft_update_message || data.update_message || localCfg.softUpdateMessage;
           const forceMsg = data.force_update_message || data.update_message || localCfg.forceUpdateMessage;
+          const shareTitle = data.share_app_title || localCfg.shareAppTitle || 'DailyCab — Daily Cab & Parcel App';
+          const shareMsg = data.share_app_message || localCfg.shareAppMessage || 'Book daily shared cabs & fast parcel delivery between Shrirampur, Sangamner, Ahilyanagar & Pune on DailyCab!';
+          const shareUrl = data.share_app_url || localCfg.shareAppUrl || 'https://dailycab.co.in';
           const resolvedType = isMobileNative ? (data.update_type || 'none') : 'none';
           const resolvedSoft = isMobileNative && resolvedType === 'soft' && Boolean(data.soft_update);
           const resolvedForce = isMobileNative && resolvedType === 'force' && Boolean(data.force_update);
@@ -1730,6 +1845,9 @@
               cached.backendConfig.forceUpdateMessage = forceMsg;
               cached.backendConfig.androidStoreUrl = androidUrl;
               cached.backendConfig.iosStoreUrl = iosUrl;
+              cached.backendConfig.shareAppTitle = shareTitle;
+              cached.backendConfig.shareAppMessage = shareMsg;
+              cached.backendConfig.shareAppUrl = shareUrl;
               localStorage.setItem(STORAGE_KEY, JSON.stringify(cached));
             }
           } catch (e) {}
@@ -1753,6 +1871,9 @@
             iosStoreUrl: iosUrl,
             storeUrl: data.store_url || (plat === 'ios' ? iosUrl : androidUrl),
             updateUrl: data.update_url || data.store_url || (plat === 'ios' ? iosUrl : androidUrl),
+            shareAppTitle: shareTitle,
+            shareAppMessage: shareMsg,
+            shareAppUrl: shareUrl,
             rejectionReasons: Array.isArray(data.rejection_reasons) && data.rejection_reasons.length ? data.rejection_reasons : [...REJECTION_REASONS],
             bookingRules: Array.isArray(data.booking_rules) ? data.booking_rules : localCfg.bookingRules,
             parcelRules: Array.isArray(data.parcel_rules) ? data.parcel_rules : localCfg.parcelRules,
@@ -1783,7 +1904,9 @@
     clearCloudConfigOverrides,
     checkPhoneStatus,
     requestMobileOtp,
+    requestForgotPinOtp,
     verifyMobileOtp,
+    resetPinWithOtp,
     authLogin,
     authRegister,
     superAdminCreateUser,

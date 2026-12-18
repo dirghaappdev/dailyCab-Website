@@ -5,7 +5,7 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 DO $$ BEGIN
-  CREATE TYPE user_role AS ENUM ('passenger', 'admin', 'vendor', 'helper');
+  CREATE TYPE user_role AS ENUM ('passenger', 'admin', 'vendor', 'helper', 'superadmin');
 EXCEPTION
   WHEN duplicate_object THEN null;
 END $$;
@@ -43,6 +43,9 @@ CREATE TABLE IF NOT EXISTS users (
   seat_rate_to_admin INTEGER DEFAULT 120,
   -- Helper specific fields
   assigned_hub VARCHAR(160),
+  -- PIN brute-force protection
+  failed_login_attempts INTEGER NOT NULL DEFAULT 0,
+  locked_until TIMESTAMPTZ,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -60,6 +63,11 @@ CREATE TABLE IF NOT EXISTS rides (
   source VARCHAR(150) NOT NULL,
   destination VARCHAR(150) NOT NULL,
   vehicle_name VARCHAR(120) NOT NULL,
+  pickup_point VARCHAR(160) NOT NULL DEFAULT '',
+  drop_point VARCHAR(160) NOT NULL DEFAULT '',
+  via_points JSONB NOT NULL DEFAULT '[]'::jsonb,
+  pickup_spots JSONB NOT NULL DEFAULT '[]'::jsonb,
+  drop_spots JSONB NOT NULL DEFAULT '[]'::jsonb,
   capacity INTEGER NOT NULL CHECK (capacity > 0),
   price_per_seat INTEGER NOT NULL CHECK (price_per_seat >= 0),
   parcel_enabled BOOLEAN NOT NULL DEFAULT TRUE,
@@ -132,6 +140,38 @@ CREATE TABLE IF NOT EXISTS backend_config (
   parcel_types JSONB NOT NULL,
   parcel_categories JSONB NOT NULL,
   alternative_travel_baseline_per_trip INTEGER NOT NULL DEFAULT 1150,
+  route_points JSONB NOT NULL DEFAULT '{}'::jsonb,
+  rejection_reasons JSONB NOT NULL DEFAULT '["Passenger Not Reachable","Duplicate Booking","Travel Plan Cancelled","Seats / Cab Unavailable","Pickup Point Out of Route","Other"]'::jsonb,
+  soft_update_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  soft_update_version_code INTEGER NOT NULL DEFAULT 30,
+  force_update_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  force_update_version_code INTEGER NOT NULL DEFAULT 25,
+  soft_update_message TEXT NOT NULL DEFAULT 'A new update of DailyCab is available. Tap OK to continue.',
+  force_update_message TEXT NOT NULL DEFAULT 'Please update the DailyCab application from the store to continue.',
+  version_code INTEGER NOT NULL DEFAULT 30,
+  update_policy VARCHAR(16) NOT NULL DEFAULT 'none',
+  update_message TEXT NOT NULL DEFAULT 'You need to update the DailyCab application to the latest version.',
+  android_store_url VARCHAR(255) NOT NULL DEFAULT 'https://play.google.com/store/apps/details?id=in.co.dailycab',
+  ios_store_url VARCHAR(255) NOT NULL DEFAULT 'https://apps.apple.com/app/dailycab',
+  update_url VARCHAR(255) NOT NULL DEFAULT 'https://play.google.com/store/apps/details?id=in.co.dailycab',
+  share_app_title VARCHAR(160) NOT NULL DEFAULT 'DailyCab — Daily Cab & Parcel App',
+  share_app_message TEXT NOT NULL DEFAULT 'Book daily shared cabs & fast parcel delivery between Shrirampur, Sangamner, Ahilyanagar & Pune on DailyCab!',
+  share_app_url VARCHAR(255) NOT NULL DEFAULT 'https://dailycab.co.in',
   app_version VARCHAR(32) NOT NULL DEFAULT '2.0.0',
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS phone_otps (
+  phone VARCHAR(20) PRIMARY KEY,
+  purpose VARCHAR(24) NOT NULL DEFAULT 'signup',
+  otp_hash VARCHAR(255) NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
+  verified BOOLEAN NOT NULL DEFAULT FALSE,
+  verification_token VARCHAR(64),
+  last_sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE phone_otps
+  ADD COLUMN IF NOT EXISTS purpose VARCHAR(24) NOT NULL DEFAULT 'signup';

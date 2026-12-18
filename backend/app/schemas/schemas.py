@@ -1,26 +1,73 @@
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 # ---------- Auth & Users ----------
+class CheckPhoneRequest(BaseModel):
+    phone: str = Field(pattern=r"^\d{10}$", description="10-digit mobile number")
+
+
+class SendOtpRequest(BaseModel):
+    phone: str = Field(pattern=r"^\d{10}$", description="10-digit mobile number")
+    purpose: str = Field(default="signup", pattern="^(signup|forgot_pin)$")
+
+
+class VerifyOtpRequest(BaseModel):
+    phone: str = Field(pattern=r"^\d{10}$", description="10-digit mobile number")
+    otp: str = Field(pattern=r"^\d{6}$", description="6-digit OTP")
+
+
 class RegisterRequest(BaseModel):
-    role: str = Field(default="passenger", pattern="^(passenger|vendor|helper)$")
+    # Public registration ALWAYS creates a passenger; roles are assigned manually by Super Admin / Admin.
     name: str = Field(min_length=2, max_length=120)
-    phone: str = Field(min_length=8, max_length=20)
+    phone: str = Field(pattern=r"^\d{10}$", description="10-digit mobile number")
     email: str = Field(min_length=5, max_length=160)
     city: str = Field(default="")
-    password: str = Field(min_length=4, max_length=128)
+    pin: str = Field(pattern=r"^\d{6}$", description="6-digit numeric PIN")
+    verification_token: str = Field(min_length=8, description="Verified mobile OTP token")
+
+
+class AdminCreateUserRequest(BaseModel):
+    role: str = Field(default="passenger", pattern="^(passenger|vendor|helper|admin)$")
+    name: str = Field(min_length=2, max_length=120)
+    phone: str = Field(pattern=r"^\d{10}$", description="10-digit mobile number")
+    email: str = Field(min_length=5, max_length=160)
+    city: str = Field(default="")
+    pin: str = Field(pattern=r"^\d{6}$", description="6-digit numeric PIN")
     vehicle_name: Optional[str] = None
     vehicle_number: Optional[str] = None
     assigned_hub: Optional[str] = None
 
 
+class AssignUserRoleRequest(BaseModel):
+    role: str = Field(pattern="^(passenger|vendor|helper|admin)$")
+    vehicle_name: Optional[str] = None
+    vehicle_number: Optional[str] = None
+    assigned_hub: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class ResetUserPinRequest(BaseModel):
+    new_pin: str = Field(pattern=r"^\d{6}$", description="New 6-digit numeric PIN")
+
+
+class ChangePinRequest(BaseModel):
+    current_pin: str = Field(pattern=r"^\d{6}$", description="Current 6-digit numeric PIN")
+    new_pin: str = Field(pattern=r"^\d{6}$", description="New 6-digit numeric PIN")
+
+
+class ForgotPinResetRequest(BaseModel):
+    phone: str = Field(pattern=r"^\d{10}$", description="10-digit mobile number")
+    verification_token: str = Field(min_length=8, description="Verified Forgot PIN OTP token")
+    new_pin: str = Field(pattern=r"^\d{6}$", description="New 6-digit numeric PIN")
+
+
 class LoginRequest(BaseModel):
     # Strictly NO role dropdown / role parameter on login!
     identifier: str = Field(min_length=3, max_length=160, description="Phone number or email")
-    password: str = Field(min_length=1, max_length=128)
+    pin: str = Field(pattern=r"^\d{6}$", description="6-digit numeric PIN")
 
 
 class UserOut(BaseModel):
@@ -35,6 +82,7 @@ class UserOut(BaseModel):
     available_dates: List[str] = []
     seat_rate_to_admin: int = 120
     assigned_hub: Optional[str] = None
+    is_active: bool = True
 
     class Config:
         from_attributes = True
@@ -63,6 +111,11 @@ class RideCreateRequest(BaseModel):
     departure_time: str
     source: str
     destination: str
+    pickup_point: str = ""
+    drop_point: str = ""
+    via_points: List[str] = Field(default_factory=list)
+    pickup_spots: List[str] = Field(default_factory=list)
+    drop_spots: List[str] = Field(default_factory=list)
     vehicle_name: str
     capacity: int = Field(gt=0, le=50)
     price_per_seat: int = Field(ge=50)
@@ -77,6 +130,11 @@ class RideOut(BaseModel):
     departure_time: str
     source: str
     destination: str
+    pickup_point: str = ""
+    drop_point: str = ""
+    via_points: List[str] = Field(default_factory=list)
+    pickup_spots: List[str] = Field(default_factory=list)
+    drop_spots: List[str] = Field(default_factory=list)
     vehicle_name: str
     capacity: int
     price_per_seat: int
@@ -135,6 +193,12 @@ class AdminSeatDecisionRequest(BaseModel):
     status: str = Field(pattern="^(approved|rejected|completed)$")
     admin_note: Optional[str] = None
 
+    @model_validator(mode="after")
+    def require_reason_on_reject(self):
+        if self.status == "rejected" and not (self.admin_note or "").strip():
+            raise ValueError("Rejection reason (admin_note) is required when rejecting a booking.")
+        return self
+
 
 class ShareToVendorRequest(BaseModel):
     vendor_id: str
@@ -160,6 +224,12 @@ class ParcelStatusUpdateRequest(BaseModel):
     status: str = Field(pattern="^(approved|in_transit|delivered|rejected)$")
     final_amount: Optional[int] = None
     admin_note: Optional[str] = None
+
+    @model_validator(mode="after")
+    def require_reason_on_reject(self):
+        if self.status == "rejected" and not (self.admin_note or "").strip():
+            raise ValueError("Rejection reason (admin_note) is required when rejecting a parcel.")
+        return self
 
 
 class ParcelBookingOut(BaseModel):
@@ -192,6 +262,23 @@ class BackendConfigOut(BaseModel):
     parcel_types: List[str]
     parcel_categories: List[Dict[str, Any]]
     alternative_travel_baseline_per_trip: int
+    route_points: Dict[str, List[str]] = Field(default_factory=dict)
+    rejection_reasons: List[str] = Field(default_factory=list)
+    soft_update_enabled: bool = False
+    soft_update_version_code: int = 30
+    force_update_enabled: bool = False
+    force_update_version_code: int = 25
+    soft_update_message: str = "A new update of DailyCab is available. Tap OK to continue."
+    force_update_message: str = "Please update the DailyCab application from the store to continue."
+    version_code: int = 30
+    update_policy: str = "none"
+    update_message: str = "You need to update the DailyCab application to the latest version."
+    android_store_url: str = "https://play.google.com/store/apps/details?id=in.co.dailycab"
+    ios_store_url: str = "https://apps.apple.com/app/dailycab"
+    update_url: str = "https://play.google.com/store/apps/details?id=in.co.dailycab"
+    share_app_title: str = "DailyCab — Daily Cab & Parcel App"
+    share_app_message: str = "Book daily shared cabs & fast parcel delivery between Shrirampur, Sangamner, Ahilyanagar & Pune on DailyCab!"
+    share_app_url: str = "https://dailycab.co.in"
     app_version: str
 
 
@@ -200,6 +287,52 @@ class BackendConfigUpdateRequest(BaseModel):
     parcel_rules: List[str]
     parcel_weights: List[Dict[str, Any]]
     alternative_travel_baseline_per_trip: Optional[int] = None
+    route_points: Optional[Dict[str, List[str]]] = None
+    rejection_reasons: Optional[List[str]] = None
+    soft_update_enabled: Optional[bool] = None
+    soft_update_version_code: Optional[int] = Field(default=None, ge=1)
+    force_update_enabled: Optional[bool] = None
+    force_update_version_code: Optional[int] = Field(default=None, ge=1)
+    soft_update_message: Optional[str] = None
+    force_update_message: Optional[str] = None
+    version_code: Optional[int] = Field(default=None, ge=1)
+    update_policy: Optional[str] = Field(default=None, pattern="^(none|soft|force)$")
+    update_message: Optional[str] = None
+    android_store_url: Optional[str] = None
+    ios_store_url: Optional[str] = None
+    update_url: Optional[str] = None
+    share_app_title: Optional[str] = None
+    share_app_message: Optional[str] = None
+    share_app_url: Optional[str] = None
+
+
+class AppSplashConfigOut(BaseModel):
+    ok: bool = True
+    client_version_code: Optional[int] = None
+    version_code: int
+    soft_update_enabled: bool
+    soft_update_version_code: int
+    force_update_enabled: bool
+    force_update_version_code: int
+    platform: str = "android"
+    update_policy: str
+    update_type: str  # none | soft | force
+    soft_update: bool
+    force_update: bool
+    update_message: str
+    soft_update_message: str
+    force_update_message: str
+    android_store_url: str
+    ios_store_url: str
+    store_url: str
+    update_url: str
+    share_app_title: str = "DailyCab — Daily Cab & Parcel App"
+    share_app_message: str = "Book daily shared cabs & fast parcel delivery between Shrirampur, Sangamner, Ahilyanagar & Pune on DailyCab!"
+    share_app_url: str = "https://dailycab.co.in"
+    rejection_reasons: List[str] = Field(default_factory=list)
+    booking_rules: List[str] = Field(default_factory=list)
+    parcel_rules: List[str] = Field(default_factory=list)
+    route_points: Dict[str, List[str]] = Field(default_factory=dict)
 
 
 # ---------- Analytics ----------

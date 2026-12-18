@@ -47,11 +47,59 @@ def seed_database(db: Session) -> None:
                     {"id": "Perishable", "label": "Perishable / Food", "multiplier": 1.15},
                 ],
                 alternative_travel_baseline_per_trip=1150,
+                route_points={
+                    "Shrirampur": ["Shrirampur Bus Stand", "Belapur Road Corner", "Gondhavani Phata", "Wardha Nagar Chowk", "Shrirampur Railway Station Gate"],
+                    "Sangamner": ["Sangamner Bus Stand", "Malpani Lawn Highway", "Nashik Phata Bypass", "Chandanapuri Ghat"],
+                    "Rahuri": ["Rahuri Bus Stand", "MPKV University Gate", "Rahuri Factory"],
+                    "Ahilyanagar": ["Ahilyanagar Maliwada Stand", "Tarakpur Bus Stand", "Savedi Premdan Chowk", "MIDC Bypass"],
+                    "Alephata": ["Alephata Chowk", "Pune-Nashik Highway Bypass", "Otur Phata"],
+                    "Pune (Wakad / Hinjawadi)": ["Wakad Flyover Bridge", "Hinjawadi Phase 1 Circle", "Bhumkar Chowk", "Balewadi High Street"],
+                    "Pune (Shivajinagar)": ["Shivajinagar Bus Stand", "Sancheti Chowk", "Swargate Stand", "Sangamwadi Parking"],
+                    "Pune Airport (Lohegaon)": ["Pune Airport Arrival Gate 1", "Viman Nagar Phoenix Mall", "Kharadi Bypass", "Yerwada Chowk"],
+                },
+                rejection_reasons=[
+                    "Passenger Not Reachable",
+                    "Duplicate Booking",
+                    "Travel Plan Cancelled",
+                    "Seats / Cab Unavailable",
+                    "Pickup Point Out of Route",
+                    "Other",
+                ],
+                soft_update_enabled=False,
+                soft_update_version_code=30,
+                force_update_enabled=False,
+                force_update_version_code=25,
+                soft_update_message="A new update of DailyCab is available. Tap OK to continue.",
+                force_update_message="Please update the DailyCab application from the store to continue.",
+                version_code=30,
+                update_policy="none",
+                update_message="You need to update the DailyCab application to the latest version.",
+                android_store_url="https://play.google.com/store/apps/details?id=in.co.dailycab",
+                ios_store_url="https://apps.apple.com/app/dailycab",
+                update_url="https://play.google.com/store/apps/details?id=in.co.dailycab",
+                share_app_title="DailyCab — Daily Cab & Parcel App",
+                share_app_message="Book daily shared cabs & fast parcel delivery between Shrirampur, Sangamner, Ahilyanagar & Pune on DailyCab!",
+                share_app_url="https://dailycab.co.in",
                 app_version=settings.APP_VERSION,
             )
         )
 
-    if db.query(User).count() > 0:
+    # Option 1: Ensure single Super Admin exists from environment config
+    if not db.query(User).filter(User.role == "superadmin").first():
+        db.add(
+            User(
+                id="usr_superadmin_1",
+                role="superadmin",
+                name=settings.SUPERADMIN_NAME,
+                phone=settings.SUPERADMIN_PHONE,
+                email=settings.SUPERADMIN_EMAIL.strip().lower(),
+                password_hash=get_password_hash(settings.SUPERADMIN_PIN),
+                city=settings.SUPERADMIN_CITY,
+            )
+        )
+        db.flush()
+
+    if db.query(User).filter(User.role != "superadmin").count() > 0:
         db.commit()
         return
 
@@ -59,7 +107,7 @@ def seed_database(db: Session) -> None:
     tomorrow = today + timedelta(days=1)
     day_after = today + timedelta(days=2)
     prev_day = today - timedelta(days=2)
-    pw_hash = get_password_hash("password123")
+    pw_hash = get_password_hash("123456")
 
     admin = User(
         id="usr_admin_1",

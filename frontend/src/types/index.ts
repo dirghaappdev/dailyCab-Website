@@ -1,4 +1,4 @@
-export type UserRole = 'passenger' | 'admin' | 'vendor' | 'helper';
+export type UserRole = 'passenger' | 'admin' | 'vendor' | 'helper' | 'superadmin';
 
 export interface User {
   id: string;
@@ -12,6 +12,7 @@ export interface User {
   available_dates: string[];
   seat_rate_to_admin: number;
   assigned_hub?: string | null;
+  is_active?: boolean;
 }
 
 export interface Ride {
@@ -21,6 +22,11 @@ export interface Ride {
   departure_time: string;
   source: string;
   destination: string;
+  pickup_point?: string;
+  drop_point?: string;
+  via_points?: string[];
+  pickup_spots?: string[];
+  drop_spots?: string[];
   vehicle_name: string;
   capacity: number;
   price_per_seat: number;
@@ -103,7 +109,64 @@ export interface BackendConfig {
   parcel_types: string[];
   parcel_categories: ParcelCategoryRule[];
   alternative_travel_baseline_per_trip: number;
+  route_points?: Record<string, string[]>;
+  rejection_reasons?: string[];
+  soft_update_enabled?: boolean;
+  soft_update_version_code?: number;
+  force_update_enabled?: boolean;
+  force_update_version_code?: number;
+  soft_update_message?: string;
+  force_update_message?: string;
+  version_code?: number;
+  update_policy?: 'none' | 'soft' | 'force';
+  update_message?: string;
+  android_store_url?: string;
+  ios_store_url?: string;
+  update_url?: string;
+  share_app_title?: string;
+  share_app_message?: string;
+  share_app_url?: string;
   app_version: string;
+}
+
+export interface AppSplashConfig {
+  ok: boolean;
+  client_version_code?: number | null;
+  version_code: number;
+  soft_update_enabled: boolean;
+  soft_update_version_code: number;
+  force_update_enabled: boolean;
+  force_update_version_code: number;
+  platform: string;
+  update_policy: string;
+  update_type: 'none' | 'soft' | 'force';
+  soft_update: boolean;
+  force_update: boolean;
+  update_message: string;
+  soft_update_message: string;
+  force_update_message: string;
+  android_store_url: string;
+  ios_store_url: string;
+  store_url: string;
+  update_url: string;
+  share_app_title?: string;
+  share_app_message?: string;
+  share_app_url?: string;
+  rejection_reasons: string[];
+  booking_rules: string[];
+  parcel_rules: string[];
+  route_points: Record<string, string[]>;
+}
+
+export interface AppNotification {
+  id: string;
+  title: string;
+  body: string;
+  eventType: string;
+  referenceId?: string | null;
+  data?: Record<string, unknown>;
+  isRead: boolean;
+  createdAt: string;
 }
 
 export interface PassengerAnalytics {
